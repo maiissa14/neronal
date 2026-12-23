@@ -112,7 +112,7 @@ const _cm=closeModal;closeModal=window.closeModal=function(){const b=document.ge
   if(calm()||!b||!m||!m.animate||busy)return _cm.apply(this,arguments);busy=true;
   const a=m.animate([{opacity:1,transform:'none'},{opacity:0,transform:'translateY(16px) scale(.985)'}],{duration:170,easing:'cubic-bezier(.4,0,1,1)',fill:'forwards'});
   b.animate([{opacity:1},{opacity:0}],{duration:170,fill:'forwards'});const args=arguments,self=this;
-  let done=false;const fin=()=>{if(done)return;done=true;busy=false;_cm.apply(self,args)};a.onfinish=fin;setTimeout(fin,260)};
+  let done=false;const was=modal,fin=()=>{if(done)return;done=true;busy=false;if(modal===was)_cm.apply(self,args)};/* une autre fenêtre ouverte entre-temps reste ouverte */a.onfinish=fin;setTimeout(fin,260)};
 
 })();
 

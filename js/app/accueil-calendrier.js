@@ -65,22 +65,25 @@ function vDash(){
   <div class="card c12" style="grid-column:1/-1"><h2>Cette semaine</h2><div style="display:grid;grid-template-columns:repeat(7,1fr);gap:8px">${wk.map(d=>{const n=dayItems(d);const c=n.filter(i=>i.k==='ch').length;return`<button class="btn" style="padding:8px 0;${d===sd?'border-color:var(--ink);background:color-mix(in srgb,var(--ink) 12%,transparent)':''}" data-a="dashday" data-date="${d}" aria-pressed="${d===sd}"><div class="tag">${DOW[P(d).getDay()]}</div><b>${P(d).getDate()}</b><div class="tag">${c?c+' ch.':'·'}</div></button>`}).join('')}</div></div>
   ${accToday(sd===t?items:dayItems(sd),sd)}
   </div>`}
-const accOpen=new Set(['c']);
+const accOpen=new Set(['c','cl','j','dl','t']);
 document.addEventListener('toggle',e=>{const k=e.target.dataset&&e.target.dataset.acc;if(k)e.target.open?accOpen.add(k):accOpen.delete(k)},true);
-function accToday(items,t){items=items.filter(i=>i.k!=='fc'&&i.k!=='slot');if(!S.set.cats.some(c=>c[0]==='Professionnel'))S.set.cats.push(['Professionnel','#5e5ce6']);
- const li=i=>`<div class="li ${i.done?'done':''}"><span class="dot" style="background:${i.col}"></span><span class="tt">${i.st!=null&&!i.all?`<b>${mt(i.st)}</b> `:''}${i.k==='ch'?chCode(i.id)+' ':''}${esc(i.t)}</span>${dashCheck(i,t)}</div>`;
- const isPro=i=>i.k==='task'&&['Professionnel','Projets'].includes((S.tasks.find(x=>x.id===i.id)||{}).cat);
- const J=allJ().filter(x=>x.done===t||!x.done&&(t===TODAY()?x.due<=t:x.due===t)),co=items.filter(i=>i.k==='ch'),rt=items.filter(i=>i.k==='rt'),pro=items.filter(isPro),perso=items.filter(i=>i.k!=='ch'&&i.k!=='rt'&&!isPro(i)),lx=latexFor(t);
- const days=Math.max(1,Math.round((new Date(S.set.endDate||addD(TODAY(),150))-new Date(t))/864e5)+1),nex=EXS.reduce((s,k)=>{const a=exAll(k);return s+Math.ceil((a.filter(r=>!exDone(r)).length+a.filter(r=>exDone(r)&&S.res[r.rid].d===t).length)/days)},0);
- const sh=n=>'color-mix(in srgb,var(--ac) '+n+'%,var(--bg))',li2=(c)=>x=>li(Object.assign({},x,{col:c}));
- const T=[['c','📘','Cours',sh(100),co.length,co.map(li2(sh(100))).join('')],
-  ['j','🔁','Révisions J',sh(86),J.length,J.map(jRow).join('')],
-  ...(S.set.fiches?[['l','📝',ficheSoirOn()?'Fiches du soir':'Fiches à préparer',sh(78),lx.length+(ficheSoirOn()?1:0),ficheSoirHtml(t)+lx.map(id=>window.ficheRow?ficheRow(id):'').join('')]]:[]),
-  ['e','✏️','Exercices',sh(72),nex,exoCard()],
-  ['p','🌿','Tâches perso',sh(60),perso.length,perso.map(li2(sh(60))).join('')],
-  ['w','💼','Tâches pro',sh(50),pro.length,pro.map(li2(sh(50))).join('')],
-  ['r','☀️','Routines',sh(40),rt.length,rt.map(li2(sh(40))).join('')]];
- return `<div class="card c7" style="grid-column:1/-1"><h2>${t===TODAY()?'À faire aujourd’hui':'À faire '+fmt(t)}</h2><div style="display:flex;flex-wrap:wrap;gap:6px;margin:8px 0">${T.map(x=>`<span style="padding:4px 11px;border-radius:99px;font-size:13px;background:color-mix(in srgb,${x[3]} 20%,transparent)">${x[1]} ${x[4]} ${x[2].toLowerCase()}</span>`).join('')}</div>${T.map(([k,ic,n,col,c,body])=>`<details class="acc" data-acc="${k}" ${accOpen.has(k)?'open':''} style="border-left:4px solid ${col};padding-left:12px"><summary>${ic} ${n} (${c})</summary>${body||'<div class="mut">Rien aujourd’hui.</div>'}</details>`).join('')}</div>`}
+/* chaque type d'élément a une seule rubrique, la même partout ; les rubriques vides ne sont pas affichées */
+function accToday(items,t){items=items.filter(i=>!['fc','slot','jn'].includes(i.k));if(!S.set.cats.some(c=>c[0]==='Professionnel'))S.set.cats.push(['Professionnel','#5e5ce6']);
+ const li=i=>`<div class="li ${i.done?'done':''}"><span class="dot" style="background:${i.col}"></span><span class="tt">${i.st!=null&&!i.all?`<b>${mt(i.st)}${i.k==='ev'&&i.en?'–'+mt(i.en):''}</b> `:''}${i.k==='ch'?chCode(i.id)+' ':''}${esc(i.t)}</span>${dashCheck(i,t)}</div>`;
+ const catOf=i=>(S.tasks.find(x=>x.id===i.id)||{}).cat,by=f=>items.filter(f).sort((a,b)=>(a.st??1e4)-(b.st??1e4)),ses=(...ty)=>by(i=>i.k==='ses'&&ty.includes(i.ty));
+ const J=allJ().filter(x=>x.done===t||!x.done&&(t===TODAY()?x.due<=t:x.due===t)),lx=latexFor(t),rv=ses('rev','mem'),tr=ses('exo','ann','err'),nc=t===TODAY()&&window.cardsToday?cardsToday():0;
+ const cl=by(i=>i.k==='ev'&&i.cls),le=by(i=>i.k==='ch').concat(ses('learn','suite')),ev=by(i=>i.k==='ev'&&!i.cls),dl=by(i=>i.k==='dl'||i.k==='due'),tk=i=>i.k==='task'&&!/^rx_/.test(i.id);
+ const te=by(i=>tk(i)&&catOf(i)==='Études'),pro=by(i=>tk(i)&&isProCat(catOf(i))),pe=by(i=>tk(i)&&catOf(i)!=='Études'&&!isProCat(catOf(i))),rt=by(i=>i.k==='rt'),xt=by(i=>i.k==='task'&&/^rx_/.test(i.id));
+ const sh=n=>'color-mix(in srgb,var(--ac) '+n+'%,var(--bg))',L=a=>a.map(li).join('');
+ const T=[['dl','⚠️','Échéances','var(--bad)',dl.length,L(dl)],
+  ['cl','🎓','Cours en classe',sh(100),cl.length,L(cl)],
+  ['c','📘','Apprendre',sh(92),le.length,L(le)],
+  ['j','🔁','Réviser',sh(84),J.length+rv.length+(nc?1:0),(nc?`<div class="li"><span class="tt">🃏 ${nc} flashcard(s) à revoir</span><button class="btn sm" data-a="rvgo">Commencer</button></div>`:'')+L(rv)+J.map(jRow).join('')],
+  ['e','✏️','S’entraîner',sh(76),tr.length+xt.length,L(tr)+L(xt)+(t===TODAY()?exoCard():'')],
+  ...(S.set.fiches?[['l','📝',ficheSoirOn()?'Fiches du soir':'Fiches à préparer',sh(70),lx.length+(ficheSoirOn()?1:0),ficheSoirHtml(t)+lx.map(id=>window.ficheRow?ficheRow(id):'').join('')]]:[]),
+  ['t','📚','Tâches d’études',sh(64),te.length,L(te)],['w','💼','Tâches pro',sh(56),pro.length,L(pro)],['p','🌿','Tâches perso',sh(50),pe.length,L(pe)],
+  ['ev','📁','Rendez-vous et événements',sh(46),ev.length,L(ev)],['r','☀️','Routines',sh(40),rt.length,L(rt)]].filter(x=>x[4]||(x[0]==='e'&&t===TODAY()&&EXS.some(k=>exAll(k).length)));
+ return `<div class="card c7" style="grid-column:1/-1"><h2>${t===TODAY()?'À faire aujourd’hui':'À faire '+fmt(t)}</h2>${T.map(([k,ic,n,col,c,body])=>`<details class="acc" data-acc="${k}" ${accOpen.has(k)?'open':''} style="border-left:4px solid ${col};padding-left:12px"><summary>${ic} ${n} (${c})</summary>${body}</details>`).join('')||'<p class="mut">Rien de prévu. Utilise « + » pour ajouter quelque chose, ou « Organiser automatiquement » dans Planning.</p>'}</div>`}
 function progCard(pr){const ids=allIds(),K=subjList().map(k=>{const l=ids.filter(id=>chSubjKey(id)===k);return{k,n:l.length,d:l.filter(isDone).length}});
  return `<div class="card c5"><h2>Progression</h2><div><b>${pr.done}</b> / ${pr.n} chapitres terminés</div><div style="display:flex;height:14px;border-radius:9px;overflow:hidden;background:#8883;margin:10px 0">${K.map(x=>`<i style="width:${pr.n?x.d/pr.n*100:0}%;background:${colOf(x.k)}"></i>`).join('')}</div>${K.map(x=>`<div style="margin-top:8px"><div class="row sm"><span class="dot" style="background:${colOf(x.k)}"></span><span class="grow">${SUBJ[x.k]}</span><span class="mut">${x.d}/${x.n}</span></div>${bar(x.n?x.d/x.n*100:0,colOf(x.k))}</div>`).join('')}</div>`}
 function allJ(){return once('allj',allJ0).map(x=>({...x}))}
@@ -91,7 +94,8 @@ function dashCheck(i,t){
   if(i.k==='ch')return chk(i.done,'togc',i.id);
   if(i.k==='task')return chk(i.done,'tgtask',i.id+'|'+t);
   if(i.k==='rt')return`<button class="btn sm" data-a="rtday" data-id="${i.id}" data-date="${t}">${i.done?'Fait':'Ouvrir'}</button>`;
-  if(i.k==='ses')return chk(i.done,'tgses',i.id);
+  if(i.k==='due')return`<button class="btn sm" data-a="edittask" data-id="${i.id}">Voir</button>`;
+  if(i.k==='ses'){const s=S.sessions.find(x=>x.id===i.id)||{};return(s.type==='mem'&&!i.done&&s.cid&&((S.cards||{})[s.cid]||[]).length?`<button class="btn sm" onclick="fcOpen('${jsa(s.cid)}')">Commencer</button>`:'')+chk(i.done,'tgses',i.id)}
   return''}
 
 /* ===== Calendar ===== */
@@ -106,15 +110,15 @@ function colBlocks(date,noSlot,ppm,h0){
   laneLayout(t);
   return t.map(i=>{const top=(i.st-H0*60)*ppm,h=Math.max(18,(i.en-i.st)*ppm);const w=100/i.n;
    const act=i.k==='slot'?(i.id?'fiche':'goday'):i.k==='fc'?'fiche':i.k==='ses'?'editses':i.k==='ev'?'editev':i.k==='task'?'edittask':i.k==='dl'?'editdl':'rtday';
-   return`<button class="blk" style="top:${top}px;height:${h}px;left:calc(${i.l*w}% + 2px);width:calc(${w}% - 4px);right:auto;background:${i.col};${i.done?'opacity:.5':''}" data-a="${act}" data-id="${i.id}" data-date="${date}"><b>${mt(i.st)}</b> ${esc(i.t)}</button>`}).join('')}
+   return`<button class="blk${i.cls?' cls':''}" style="--c:${i.col};top:${top}px;height:${h}px;left:calc(${i.l*w}% + 2px);width:calc(${w}% - 4px);right:auto;background:${i.col};${i.done?'opacity:.5':''}" data-a="${act}" data-id="${i.id}" data-date="${date}"><b>${mt(i.st)}</b> ${kindIc(i)}${esc(i.t)}</button>`}).join('')}
 const HP=56;
 function slotItems(d){const t=TODAY(),o=[];
  for(const id of allIds())if(planned(id)===d)o.push({k:id,c:chCol(id),n:'📘 '+chCode(id)+' '+chTitle(id)});
  for(const x of allJ())if(!x.done&&(d===t?x.due<=t:x.due===d))o.push({k:'j:'+x.key,c:chCol(x.id),n:'🔁 J'+x.d+' '+chTitle(x.id)});
  for(const id of latexFor(d))o.push({k:'l:'+id,c:chCol(id),n:'📝 Fiche '+chCode(id)+' '+chTitle(id)});
- for(const x of S.tasks)if(x.date?occurs(x,d):x.status!=='done')o.push({k:'t:'+x.id,c:catCol(x.cat),n:(['Professionnel','Projets'].includes(x.cat)?'💼 ':'🌿 ')+(x.t||x.title)});
- for(const k of EXS)o.push({k:'e:'+k,c:colOf(k),n:'✏️ Exercices '+SUBJ[k]});
- for(const i of dayItems(d))if((i.k==='ev'||i.k==='dl'||i.k==='rt'||i.k==='ses')&&(i.all||i.st==null))o.push({k:i.k[0]+':'+i.id,c:i.col,n:(i.k==='rt'?'☀️ ':'🌿 ')+i.t});
+ for(const x of S.tasks)if(!x.time&&(x.date?occurs(x,d):x.status!=='done'))o.push({k:'t:'+x.id,c:catCol(x.cat),n:(['Professionnel','Projets'].includes(x.cat)?'💼 ':'🌿 ')+(x.t||x.title)});
+ for(const k of EXS)if((((S.subjects||[]).find(x=>x.k===k)||{}).exoDays||[]).includes(P(d).getDay())||(S.slots&&S.slots[d]&&S.slots[d]['e:'+k]))o.push({k:'e:'+k,c:colOf(k),n:'✏️ Exercices '+SUBJ[k]});
+ for(const i of dayItems(d))if((i.k==='ev'||i.k==='dl'||i.k==='rt'||i.k==='ses')&&(i.all||i.st==null))o.push({k:i.k[0]+':'+i.id,c:i.col,n:(kindIc(i)||'🌿 ')+i.t});
  return o}
 function addSlotTask(b,d){const c=b.previousElementSibling,t=c.previousElementSibling.value.trim();if(t)mut(()=>{S.tasks.push(newTask({t,date:d,cat:c.value}))},'Nouvelle tâche')}
 function slotDay(d){const H0=Math.min(S.set.startHour,7),sl=(S.slots&&S.slots[d])||{},all=slotItems(d);
@@ -184,6 +188,6 @@ function vCal(){
   }
   return`<div class="top"><div><h1>Calendrier</h1><div class="sub">${esc(title)}</div></div><div class="row">${nav}</div></div>
   <div class="tabs">${modes.map(m=>`<button class="tab ${c.mode===m[0]?'on':''}" data-a="calmode" data-v="${m[0]}">${m[1]}</button>`).join('')}</div>${body}
-  <div class="tiny" style="margin-top:8px">Glisse un chapitre ou une tâche sur un autre jour pour le déplacer. Pour ajouter un cours, une révision ou une tâche, touche une case vide ou « + Ajouter ». Tes cours fixes se règlent dans l’onglet Emploi du temps, un emploi du temps par période.</div>`}
+  <div class="tiny" style="margin-top:8px">Glisse un chapitre ou une tâche sur un autre jour pour le déplacer. Pour ajouter un cours, une révision ou une tâche, touche une case vide ou « + Ajouter ». 🎓 cours en classe · 📘 apprendre · 🔁 réviser · 🃏 flashcards · ✏️ s’entraîner. Tes cours fixes se règlent dans l’onglet Emploi du temps, un emploi du temps par période.</div>`}
 function nowLine(hp){hp=hp||48;const n=new Date();const m=n.getHours()*60+n.getMinutes();const top=(m-S.set.startHour*60)*hp/60;return top>0&&top<hp*16?`<span style="position:absolute;left:0;right:0;top:${top}px;border-top:2px solid var(--bad)"></span>`:''}
 

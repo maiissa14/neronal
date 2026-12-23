@@ -8,7 +8,7 @@
 'use strict';
 const SC_W='https://www.googleapis.com/auth/calendar.app.created',SC_R='https://www.googleapis.com/auth/calendar.events.owned.readonly',SC_D='https://www.googleapis.com/auth/drive.appdata';
 const API='https://www.googleapis.com/calendar/v3/',K='espace_gcal',KE='espace_gcal_ev',BACK=7,AHEAD=60,RB=31,RA=120,GCOL='#4285f4';
-const KIND={task:'Tâche',ch:'Révision',ses:'Séance',slot:'Révision',fc:'Flashcards',rt:'Routine'};
+const KIND={task:'Tâche',ch:'Apprendre',jn:'Réviser',ses:'Séance',slot:'Révision',fc:'Flashcards',rt:'Routine'};
 let token=null,tokenExp=0,busy=false,timer=null,pending=false,status='';
 const KT='espace_gtok';
 /* le jeton (valable 1 h) est gardé pour l'onglet en cours : un rechargement ou une mise à jour du site ne remet pas la synchro en pause */
@@ -78,11 +78,11 @@ async function ensureCal(){
 
 /* ce que l'appli doit envoyer : une entrée par élément et par jour, dans la fenêtre [-7 j ; +60 j] */
 window.gcalDesired=function(){
-  const t0=TODAY(),out=new Map(),Z=tz(),was=window.__inCal;window.__inCal=0;
+  const t0=TODAY(),out=new Map(),Z=tz(),was=window.__inCal;window.__inCal=0;RC=new Map();
   try{for(let i=-BACK;i<=AHEAD;i++){const d=plus(t0,i);let L=[];try{L=dayItems(d)||[]}catch(e){}
     for(const it of L){if(!KIND[it.k])continue;
       const key=it.k+':'+(it.k==='slot'?it.slot:it.id)+':'+d,id='pl'+hash(key);
-      const sum=(it.done?'✓ ':'')+(it.k==='ch'?'Révision · ':it.k==='ses'&&it.sub?it.sub+' · ':'')+(it.t||KIND[it.k]);
+      const sum=(it.done?'✓ ':'')+(it.k==='ch'?'Apprendre · ':'')+(it.t||KIND[it.k]);
       const ev={id,summary:sum.slice(0,250),description:(it.sub||KIND[it.k])+' · ajouté par Neronal',
         extendedProperties:{private:{app:'planner',k:it.k}},reminders:{useDefault:true},transparency:it.done?'transparent':'opaque'};
       if(it.st!=null&&!it.all){const en=Math.max(it.st+5,it.en!=null?it.en:it.st+30);
@@ -91,7 +91,7 @@ window.gcalDesired=function(){
       else{ev.start={date:d};ev.end={date:plus(d,1)}}
       ev.extendedProperties.private.h=hash(JSON.stringify([ev.summary,ev.description,ev.start,ev.end,ev.transparency]));
       out.set(id,ev)}}}
-  finally{window.__inCal=was}
+  finally{window.__inCal=was;RC=null}
   return out};
 
 async function listAll(path){const out=[];let pt='';do{const j=await okJson(await api(path+(pt?'&pageToken='+encodeURIComponent(pt):'')));out.push(...(j.items||[]));pt=j.nextPageToken}while(pt);return out}

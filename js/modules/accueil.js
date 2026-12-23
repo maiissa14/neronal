@@ -13,7 +13,7 @@ VIEWS.dash=function(){
   const rest=[week,today,...cards.filter(c=>c!==today&&c!==week)].filter(Boolean);
   {const sd=(tab.dash&&tab.dash.day)||TODAY();const nm=fmtY?fmtY(sd):sd;
    const pl=(k,cat,lab)=>'<button type="button" class="dplus" data-a="caladd" data-k="'+k+'"'+(cat?' data-cat="'+cat+'"':'')+' data-date="'+sd+'" aria-label="'+lab+'" title="'+lab+'">+</button>';
-   const KS={c:['ch','','Ajouter un chapitre le '],j:['ses','','Ajouter une séance le '],e:['task','','Ajouter une tâche le '],p:['task','Vie personnelle','Ajouter une tâche perso le '],w:['task','Professionnel','Ajouter une tâche pro le '],r:['rout','','Ajouter une routine le ']};
+   const KS={c:['wz','learn','Prévoir un chapitre le '],j:['wz','rev','Ajouter une révision le '],e:['wz','exo','Ajouter des exercices le '],t:['task','Études','Ajouter une tâche d’études le '],cl:['wz','class','Ajouter un cours en classe le '],dl:['dl','','Ajouter une échéance le '],ev:['ev','','Ajouter un rendez-vous le '],p:['task','Vie personnelle','Ajouter une tâche perso le '],w:['task','Professionnel','Ajouter une tâche pro le '],r:['rout','','Ajouter une routine le ']};
    rest.forEach(c=>{const h=c.querySelector('h2');if(h&&c.classList.contains('c7')&&!h.querySelector('.dplus'))h.insertAdjacentHTML('beforeend',pl('','','Ajouter le '+nm));
     c.querySelectorAll('details.acc').forEach(d=>{const s=d.querySelector('summary'),m=KS[d.dataset.acc];if(s&&m&&!s.querySelector('.dplus'))s.insertAdjacentHTML('beforeend',pl(m[0],m[1],m[2]+nm))})})}
   if(rest.length){const box=document.createElement('div');box.className='dsuite';rest.forEach(c=>box.append(c));pages.push(['Cette semaine et à faire aujourd’hui',box])}

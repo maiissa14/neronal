@@ -83,6 +83,11 @@ function toggleStage(id,k){
     if(x.st.c){x.cd=TODAY();if(!S.sessions.some(s=>s.cid===id&&s.type==='learn'))S.sessions.push({id:uid(),cid:id,type:'learn',date:TODAY(),start:'',dur:S.set.chapMin,real:0,done:true,note:'créée en cochant « cours appris »'})}
     else{delete x.cd;S.sessions=S.sessions.filter(s=>!(s.cid===id&&s.type==='learn'&&s.note==='créée en cochant « cours appris »'))}}
 }
+/* séance d'exercices faite : elle compte dans les exercices. Si le chapitre a une liste, on coche ceux qui ont été faits. */
+function sesExo(s){const k=s.cid?chSubjKey(s.cid):'';if(!k)return;
+  if(!s.done){for(const f of S.xfree||[])if(f.ses===s.id)delete S.res[f.rid];S.xfree=(S.xfree||[]).filter(f=>f.ses!==s.id);return}
+  if(resList(s.cid).some(r=>!exDone(r))||(S.xfree||[]).some(f=>f.ses===s.id))return;
+  const f={rid:'F|'+k+'|'+uid(),s:k,l:'Séance · '+chTitle(s.cid),ses:s.id};(S.xfree??=[]).push(f);S.res[f.rid]={s:'done',d:TODAY()}}
 function openFiche(id){openModal('fiche',{id})}
 function interleave(ids){
   const g={};ids.forEach(id=>(g[CHS[id].s]=g[CHS[id].s]||[]).push(id));
@@ -103,6 +108,7 @@ const ACT={
  sptab(el){tab['sp'+el.dataset.k].t=el.dataset.v;render()},
  dashday(el){(tab.dash??={}).day=el.dataset.date;render()},
  gocal(el){tab.cal={mode:'day',date:el.dataset.date};view='cal';render()},
+ jday(el){if(el.dataset.date===TODAY()){view='js';modal=null;render()}else ACT.gocal(el)},
  goday(el){tab.cal={mode:'day',date:el.dataset.date};render()},
  togc(el){const id=el.dataset.id;const was=isDone(id);mut(()=>toggleStage(id,'c'),(was?'Décoché ':'Terminé ')+chCode(id));if(!was)toast(chCode(id)+' terminé','undo')},
  stg(el){mut(()=>toggleStage(el.dataset.id,el.dataset.k),'Étape '+el.dataset.k+' '+chCode(el.dataset.id))},
@@ -115,7 +121,10 @@ const ACT={
  tgtask(el){const[id,d]=el.dataset.id.split('|');const x=S.tasks.find(q=>q.id===id);if(!x)return;
   mut(()=>{if(x.mg==='rhythm'&&d&&/^rx_(?!fc$)/.test(x.id))exoTask(x,d);else if(x.rec&&x.rec.f&&d){x.rd=x.rd||{};x.rd[d]=x.rd[d]?0:1}else{x.status=x.status==='done'?'todo':'done';x.doneAt=x.status==='done'?TODAY():''}},'Tâche '+x.t)},
  tgses(el){const s=S.sessions.find(q=>q.id===el.dataset.id);if(!s)return;mut(()=>{s.done=!s.done;
-   if(s.done&&s.type==='rev'&&s.cid){const j=reviewsOf(s.cid).find(r=>!r.done&&r.due<=TODAY());if(j)S.revdone[j.key]=TODAY()}},'Séance')},
+   if(s.done&&s.type==='rev'&&s.cid){const j=reviewsOf(s.cid).find(r=>!r.done&&r.due<=TODAY());if(j){S.revdone[j.key]=TODAY();s.jk=j.key}}
+   else if(!s.done&&s.jk){delete S.revdone[s.jk];delete s.jk}
+   if(s.type==='exo')sesExo(s)},'Séance');
+  if(s.done&&s.type==='exo'&&s.cid&&resList(s.cid).some(r=>!exDone(r)))openModal('ses',{o:s})},
  tgerr(el){const e=S.errors.find(q=>q.id===el.dataset.id);mut(()=>{e.fixed=!e.fixed})},
  tgdoc(el){const[g,i]=el.dataset.id.split('|');const d=S.goals.find(q=>q.id===g).docs[+i];mut(()=>{d.done=!d.done})},
  deldoc(el){const[g,i]=el.dataset.id.split('|');mut(()=>{S.goals.find(q=>q.id===g).docs.splice(+i,1)})},
@@ -234,7 +243,7 @@ const ACT={
  reset2(){snapshot();mut(()=>{S=freshState()},'Réinitialisation');load0();view='dash';render()}
 };
 function load0(){cleanState(S);S.set=Object.assign({},DEFAULT_SET,S.set);if(Array.isArray(S.chat))S.chat=S.chat.filter(m=>!m.live);for(const k of ['sessions','tasks','events','custom','deadlines','goals','routines','errors','annales','moodle','objectives','eco','pauses','mem','instr','chat','hist'])if(!S[k])S[k]=[];for(const k of ['cs','res','revdone','remDone'])if(!S[k])S[k]={};/* « Mes révisions » réunit tout ce qui est à revoir : l'ancien masquage selon la méthode est levé une fois */
-if(!S.set.rvShown){S.set.rvShown=1;if(S.set.method!=='J')S.set.hide=(S.set.hide||[]).filter(x=>x!=='js')}buildChapters();dropDangling();applyTheme()}
+if(!S.set.rvShown){S.set.rvShown=1;if(S.set.method!=='J')S.set.hide=(S.set.hide||[]).filter(x=>x!=='js')}buildChapters();dropDangling();if(!S.wkV&&S.sessions.length)snapshot();convertWork();applyTheme()}
 async function doExport(){
   const json=JSON.stringify(S);const name='espace-revisions-'+TODAY()+'.json';
   try{const dl=window.appSvc&&await window.appSvc.use('downloads');if(dl){await dl.save({filename:name,data:json});toast('Sauvegarde proposée au téléchargement');return}}catch(e){}
