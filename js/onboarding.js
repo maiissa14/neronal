@@ -167,7 +167,7 @@ const CSS=`
 @keyframes obnudge{0%,100%{transform:none}40%{transform:translateX(-10px)}60%{transform:translateX(4px)}}
 #ob .swpad{height:28px}
 @media(min-width:700px) and (min-height:700px){#ob .w.slide{padding-top:max(28px,9vh)}}
-#ob .nav .btn.back{flex:0 0 52px;font-size:22px!important;padding:0}
+#ob .nav .btn.back{flex:0 0 auto;padding:0 14px;white-space:nowrap}#ob .nav.slnav .btn.back{flex:0 0 auto!important}
 #ob .lead{font-size:19px;line-height:1.45;margin:4px 0 16px}
 @media(max-width:520px){#ob .modes{grid-template-columns:1fr}#ob h1{font-size:30px}#ob .w{padding-left:16px;padding-right:16px}#ob .q{padding:16px;border-radius:20px}}
 @media(prefers-reduced-motion:reduce){#ob *{animation:none!important;transition:none!important}}
@@ -179,6 +179,9 @@ function addSubjects(list,src,replaceAll){
   for(const n of list){const ex=P.subjects.find(x=>x.name.toLowerCase()===n.name.toLowerCase());
     if(ex){if(replaceAll&&(!ex.chapters||!ex.chapters.length)){ex.chapters=n.chapters;ex.type=n.type}(ex.src=ex.src||[]).includes(src)||ex.src.push(src);continue}
     P.subjects.push(Object.assign({},n,{src:[src]}))}}
+/* matières et chapitres du tronc commun et des spécialités choisies */
+function applySpe(){const Y=SPE_LYC[P.levelId];dropSrc('preset');P.filiereId='spe';A['2.2']=(P.specs||[]).length?'Spécialités '+P.specs.join(', '):'';
+  addSubjects([...Y.spe.filter(x=>(P.specs||[]).includes(x[0])),...Y.common].map(s=>({name:s[0],type:s[1],chapters:s[2].split('|')})),'preset',true)}
 function dropSrc(src){P.subjects=P.subjects.filter(s=>{if(!s.src||!s.src.includes(src))return true;s.src=s.src.filter(x=>x!==src);return s.src.length>0||(s.chapters&&s.chapters.length&&false)})}
 
 /* ---------- rendu des questions ---------- */
@@ -265,12 +268,19 @@ function build(q,redraw){
       $h('div',{class:'opts',style:'margin-top:0'},c.years.map(y=>chip(y,P.year===y,()=>{P.year=y;A['2.1']=c.label+' · '+y;P.levelId=presetFor(c,y);P.filiereId=null;dropSrc('preset');
         /* collège : un seul parcours, matières et chapitres remplis tout de suite */
         {const L=P.levelId&&PROG[P.levelId];if(L&&L.auto){const x=L.filieres[0];P.filiereId=x.id;A['2.2']=x.label;addSubjects(x.subjects.map(s=>({name:s[0],type:s[1],chapters:s[2].split('|')})),'preset',true)}}
+        P.specs=[];if(SPE_LYC[P.levelId])applySpe();
         const sa=santeSubjects(c,y);if(sa){dropSrc('sante');addSubjects(sa.map(x=>({name:x[0],type:x[1],chapters:[]})),'sante')}else dropSrc('sante');
         save();redraw()}))))}
     if(c&&!c.years.length)out.push($h('input',{type:'text',placeholder:'Ton cursus (ex. formation de pilote, concours de la fonction publique…)',value:A['2.1']||'',style:'margin-top:12px',oninput:e=>{A['2.1']=e.target.value;save()}}));
     return out}
   if(q.type==='filiere'){const L=P.levelId&&PROG[P.levelId];
-    {const first=L?[P.levelId]:[],order=first.concat(Object.keys(PROG).filter(k=>!first.includes(k)));
+    /* première et terminale : tronc commun déjà rempli, il reste à choisir ses spécialités */
+    if(SPE_LYC[P.levelId]){const Y=SPE_LYC[P.levelId],cur=P.specs||(P.specs=[]);
+      out.push($h('p',{class:'hint'},'Voie générale : choisis tes '+Y.max+' spécialités. Leurs chapitres et ceux du tronc commun ('+Y.common.map(c=>c[0]).join(', ')+') sont ajoutés.'));
+      out.push($h('div',{class:'opts'},Y.spe.map(([n])=>chip(n,cur.includes(n),()=>{if(cur.includes(n))cur.splice(cur.indexOf(n),1);else{if(cur.length>=Y.max)cur.shift();cur.push(n)}applySpe();save();redraw()}))));
+      out.push($h('p',{class:'hint',style:'margin-top:14px'},'Autre spécialité ou voie technologique : ajoute tes matières à la page suivante. '+(PROG_NOTE[P.levelId]||'')));
+      return out}
+    {const first=L?[P.levelId]:[],order=first.length?first:Object.keys(PROG).filter(k=>!['sixieme','cinquieme','quatrieme','troisieme','seconde','premiere','terminale'].includes(k)||sitKey()==='lycee');
      out.push($h('p',{class:'hint'},'Un parcours type remplit des matières et des chapitres déjà prêts.'));
      out.push($h('input',{type:'text',placeholder:'Rechercher un parcours (maths, droit, biologie…)',value:P.fq||'',oninput:e=>{P.fq=e.target.value;drawFil()}}));
      const fwrap=$h('div',{});out.push(fwrap);
@@ -287,7 +297,8 @@ function build(q,redraw){
     drawDom();
     out.push($h('div',{class:'row',style:'margin-top:12px'},$h('input',{type:'text',placeholder:'Autre domaine (texte libre)',onkeydown:e=>{if(e.key==='Enter'){e.preventDefault();const v=e.target.value.trim();if(v){addSubjects([{name:v,type:'autre',chapters:[]}],'free');e.target.value='';save();redraw()}}}})));
     out.push($h('p',{class:'hint'},'Les matières proposées pour un domaine sont génériques : modifie-les à l’étape suivante. Elles n’ont pas de chapitres (tu les ajoutes, l’IA les propose ou tu colles ta liste).'));
-    {const pt=out.splice(0,3);out.push($h('details',{style:'margin-top:16px',open:!!L},$h('summary',{class:'hint',style:'cursor:pointer'},'Parcours types (facultatif)'),...pt))}
+    if(L){const dom=out.splice(3);out.push($h('details',{style:'margin-top:16px',open:!!(P.domains||[]).length},$h('summary',{class:'hint',style:'cursor:pointer'},'Mon parcours n’est pas dans la liste : choisir par domaine'),...dom))}
+    else{const pt=out.splice(0,3);out.push($h('details',{style:'margin-top:16px'},$h('summary',{class:'hint',style:'cursor:pointer'},'Parcours types (facultatif)'),...pt))}
     return out}
   if(q.type==='subjcol'){
     P.subjects.forEach((s,i)=>{if(!s.col)s.col=window.COLS[i%window.COLS.length];

@@ -21,7 +21,9 @@ window.LECTEUR={
     f.src='lecteur/index.html?doc='+encodeURIComponent(doc)+'&name='+encodeURIComponent(name)+'&fond='+bg;
     const w=document.createElement('div');w.className='lw';w.setAttribute('role','status');w.style.cssText='position:absolute;inset:0;display:grid;place-content:center;gap:14px;justify-items:center;background:#'+bg+';color:var(--fg);font-size:17px';
     w.innerHTML='<span>Ouverture du livre…</span><button class="btn">Annuler</button>';w.querySelector('button').onclick=close;
-    box.append(f,w);document.body.append(box);box.showModal();box.addEventListener('cancel',e=>{e.preventDefault();box.querySelector('.lw')?close():f.contentWindow.postMessage('fermer',location.origin)});document.documentElement.style.overflow='hidden';box.dataset.doc=doc;
+    const add=document.createElement('button');add.className='btn sm';add.textContent='+ Carte';add.title='Créer une flashcard depuis ce cours';add.style.cssText='position:absolute;left:max(12px,env(safe-area-inset-left));bottom:max(14px,env(safe-area-inset-bottom));z-index:2';
+    add.onclick=()=>{const cid=Object.keys(S.files||{}).find(k=>(S.files[k]||[]).some(x=>String(x.u).endsWith('/_blob/'+doc)));cardNew(cid&&CHS[cid]?cid:'',name)};
+    box.append(f,add,w);document.body.append(box);box.showModal();box.addEventListener('cancel',e=>{e.preventDefault();box.querySelector('.lw')?close():f.contentWindow.postMessage('fermer',location.origin)});document.documentElement.style.overflow='hidden';box.dataset.doc=doc;
     timer=setTimeout(()=>{if(box&&box.querySelector('.lw')){close();toast('Le livre met trop de temps à s’ouvrir : affichage simple');simple(doc)}},45000)},
   close};
 addEventListener('message',e=>{const m=e.data;if(!box||e.origin!==location.origin||e.source!==box.querySelector('iframe').contentWindow||!m||!m.lecteur||m.doc!==box.dataset.doc)return;

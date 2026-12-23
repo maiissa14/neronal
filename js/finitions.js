@@ -35,12 +35,13 @@ for(const [a,g] of [['aigo','data'],['importbox','data']]){const f=ACT[a];if(f)A
 const MAIN=['dash','cal','etu'];
 function nav(){
   const side=document.querySelector('.side');if(!side)return;
-  side.querySelectorAll('.nav[data-v],.nav.addsp,[data-a=undo]').forEach(b=>b.classList.toggle('phx',!MAIN.includes(b.dataset.v)));
+  side.querySelectorAll('.nav[data-v],.nav.nsearch,.nav.addsp,[data-a=undo]').forEach(b=>b.classList.toggle('phx',!MAIN.includes(b.dataset.v)));
   const home=side.querySelector('.nav[data-v=dash] span');if(home&&phone()&&!(S.set.navNames||{}).dash)home.textContent='Accueil';
   if(!side.querySelector('.plus')){const b=document.createElement('button');b.type='button';b.className='nav plus';b.dataset.a='more_nav';b.title='Plus';b.innerHTML=ic('list')+'<span>Plus</span>';side.append(b)}}
 ACT.more_nav=el=>{
   const hide=(S.set.hide||[]),go=v=>()=>__setView(v),items=[];
-  const add=(v,l)=>{if(!hide.includes(v))items.push({t:(v===view?'✓ ':'')+l,fn:go(v)})};
+  const seen=new Set(),add=(v,l)=>{if(!hide.includes(v)&&!seen.has(v)&&seen.add(v))items.push({t:(v===view?'✓ ':'')+l,fn:go(v)})};
+  items.push({t:'Rechercher',fn:()=>ACT.search()});
   add('goals',window.goalsLabel?goalsLabel():'Objectifs');
   for(const g of NAVG)if(g[0]!=='etu'&&zoneOn(g[0]))for(const [v,l] of g[3])if(!hide.includes(v)&&!(v==='goals'))add(v,v===g[0]?g[1]:l);
   if(!zoneOn('etu')){add('tasks','Projets');add('stats','Suivi et statistiques')}
@@ -51,6 +52,9 @@ ACT.more_nav=el=>{
   const r=el.getBoundingClientRect();ctxOpen(r.right,r.bottom,items,'Plus')};
 const st=document.createElement('style');st.textContent=`
 .nav.plus{display:none}
+/* liens et étiquettes stylés en bouton : texte centré */
+a.btn,label.btn{display:inline-flex;align-items:center;justify-content:center;text-decoration:none}
+@media(max-width:640px){.fab.aibub.off{display:none!important}.main{padding-bottom:96px!important}}
 /* cours en classe : fond clair et bord coloré ; travail à faire : couleur pleine */
 .blk.cls{background:color-mix(in srgb,var(--c) 20%,var(--bg2))!important;border:1px solid color-mix(in srgb,var(--c) 45%,transparent)!important;border-left:5px solid var(--c)!important;color:var(--fg)!important}
 .btn.wzb{height:auto!important;min-height:52px!important;border-radius:14px!important;padding:9px 14px!important;margin:5px 0!important}

@@ -9,7 +9,7 @@
 'use strict';
 const JR=['Dimanche','Lundi','Mardi','Mercredi','Jeudi','Vendredi','Samedi'],JC=['Dim.','Lun.','Mar.','Mer.','Jeu.','Ven.','Sam.'],ORD=[1,2,3,4,5,6,0];
 const RY=[[1,'Chaque semaine'],[2,'Une semaine sur deux'],[3,'Une semaine sur trois'],[4,'Une semaine sur quatre']];
-const TYPES=['Cours','CM','TD','TP','Révision','Découverte','Exercices','Flashcards','Partiel','Autre'];
+const TYPES=['Cours','CM','TD','TP','Réviser','Apprendre','Exercices','Flashcards','Partiel','Autre'];
 const KINDS=[['m','Matière'],['p','Tâche perso'],['w','Tâche pro'],['r','Routine'],['c','Autre (libellé libre)']];
 const LET='ABCD',END='9999-12-31';
 const MO=['janv.','févr.','mars','avr.','mai','juin','juil.','août','sept.','oct.','nov.','déc.'];
@@ -32,7 +32,7 @@ const hi=T=>T.to||END;
 const TASKK=k=>k==='p'||k==='w';
 
 /* ---------- modèle ---------- */
-function normI(it){it.id=it.id||'i'+ID();it.k=it.k||'c';it.day=(it.day==null||it.day==='')?1:+it.day;
+function normI(it){it.typ=({'Révision':'Réviser','Découverte':'Apprendre'})[it.typ]||it.typ;it.id=it.id||'i'+ID();it.k=it.k||'c';it.day=(it.day==null||it.day==='')?1:+it.day;
   it.start=toM(it.start)!=null?fromM(toM(it.start)):'08:00';const s=toM(it.start),e=toM(it.end);it.end=e!=null&&e>s?fromM(e):fromM(Math.min(1439,s+60));
   it.every=Math.min(4,Math.max(1,+it.every||1));it.wk=Math.max(0,+it.wk||0)%it.every;return it}
 function normT(T){T.id=T.id||'t'+ID();T.name=(T.name||'').trim()||'Emploi du temps';T.from=T.from||'';T.to=T.to||'';if(T.to&&T.from&&T.to<T.from)T.to='';T.items=(T.items||[]).filter(Boolean);T.items.forEach(normI);return T}

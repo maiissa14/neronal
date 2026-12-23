@@ -45,14 +45,14 @@ document.addEventListener('pointerdown',e=>{const h=e.target.closest('[data-drag
  const move=ev=>{g.style.left=ev.clientX-20+'px';g.style.top=ev.clientY-20+'px';if(ev.clientY<80)document.querySelector('.main')?.scrollBy(0,-14);if(ev.clientY>innerHeight-80)document.querySelector('.main')?.scrollBy(0,14)};
  const end=ev=>{g.remove();removeEventListener('pointermove',move);removeEventListener('pointerup',end);removeEventListener('pointercancel',end);if(ev.type!=='pointerup')return;const z=document.elementFromPoint(ev.clientX,ev.clientY)?.closest('[data-day]');if(z)dropItem(id,z.dataset.day)};
  addEventListener('pointermove',move);addEventListener('pointerup',end);addEventListener('pointercancel',end);move(e)});
-const NAVG=[['etu','Études','book',[['etu','Vue d’ensemble'],['study','Planning'],['js','Mes révisions'],['anki','Flashcards'],['tasks','Projets scolaires'],['stats','Suivi et statistiques']]],
+const NAVG=[['etu','Études','book',[['etu','Vue d’ensemble'],['study','Planning'],['js','Mes révisions'],['anki','Flashcards'],['res','Mes cours'],['ex','Exercices et annales'],['tasks','Tâches et projets'],['stats','Suivi et statistiques']]],
  ['perso','Perso','leaf',[['perso','Vue d’ensemble']]],
  ['rout','Routines et habitudes','loop',[['rout','Vue d’ensemble'],['sleep','Sommeil'],['routs','Mes routines']]],
  ['pro','Pro','bag',[['pro','Vue d’ensemble'],['stage','Stages']]]];
 const navOpen=new Set();
 function navHTML(){const b=(v,l,i,c)=>`<button class="nav ${c||''} ${view===v?'on':''}" data-a="go" data-v="${v}" title="${l}">${ic(i)}<span>${l}</span></button>`;
  const g0=NAVG.find(g=>g[3].some(x=>x[0]===view));if(g0&&!navOpen.has('x'+g0[0]))navOpen.add(g0[0]);
- return b('dash','Tableau de bord','home')+b('cal','Calendrier','cal')+((S.set.hide||[]).includes('goals')?'':b('goals',(window.goalsLabel?goalsLabel():'Objectifs'),'flag'))+NAVG.filter(g=>window.zoneOn(g[0])).map(([id,n,i,L0])=>{const L=L0.filter(x=>!(S.set.hide||[]).includes(x[0]));const o=navOpen.has(id);return `<button class="nav grp ${o?'open':''}" data-a="navg" data-v="${id}" aria-expanded="${o}" title="${n}">${ic(i)}<span>${n}</span><em class="car">›</em></button>${o?L.map(x=>b(x[0],x[1],x[0]===id?i:'dot','sub')).join(''):''}`}).join('')+(aiVisible()?b('ai','Assistant','cloud'):'')+(window.avisEnabled&&avisEnabled()?b('avis','Avis','dot'):'')+b('set','Paramètres','gear')}
+ return b('dash','Tableau de bord','home')+`<button class="nav nsearch" data-a="search" title="Rechercher (touche /)">${ic('loupe')}<span>Rechercher</span></button>`+b('cal','Calendrier','cal')+((S.set.hide||[]).includes('goals')?'':b('goals',(window.goalsLabel?goalsLabel():'Objectifs'),'flag'))+NAVG.filter(g=>window.zoneOn(g[0])).map(([id,n,i,L0])=>{const L=L0.filter(x=>!(S.set.hide||[]).includes(x[0]));const o=navOpen.has(id);return `<button class="nav grp ${o?'open':''}" data-a="navg" data-v="${id}" aria-expanded="${o}" title="${n}">${ic(i)}<span>${n}</span><em class="car">›</em></button>${o?L.map(x=>b(x[0],x[1],x[0]===id?i:'dot','sub')).join(''):''}`}).join('')+(aiVisible()?b('ai','Assistant','cloud'):'')+(window.avisEnabled&&avisEnabled()?b('avis','Avis','dot'):'')+b('set','Paramètres','gear')}
 const VIEWS={etu:vEtu,perso:()=>vSpace('perso'),pro:()=>vSpace('pro'),res:vRes,conv:vConv,anki:vAnki,stage:vStage,js:vJ,dash:vDash,cal:vCal,study:vStudy,ex:vEx,goals:vGoals,tasks:vTasks,rout:vRout,stats:vStats,ai:vAi,set:vSet};
 let MIRROR=null;
 function applyTheme(){const r=document.documentElement;if(S.set.theme==='auto')r.removeAttribute('data-theme');else r.setAttribute('data-theme',S.set.theme);
@@ -80,7 +80,7 @@ function newTask(o){return Object.assign({id:uid(),t:'',desc:'',cat:'Études',pr
 function toggleStage(id,k){
   const x=cst(id);x.st=x.st||{};if(k==='m'){x.m=stOf(id,'m')?3:5;x.st.m=0;return}x.st[k]=x.st[k]?0:1;
   if(k==='c'){
-    if(x.st.c){x.cd=TODAY();if(!S.sessions.some(s=>s.cid===id&&s.type==='learn'))S.sessions.push({id:uid(),cid:id,type:'learn',date:TODAY(),start:'',dur:S.set.chapMin,real:0,done:true,note:'créée en cochant « cours appris »'})}
+    if(x.st.c){x.cd=TODAY();if(!S.sessions.some(s=>s.cid===id&&s.type==='learn'))S.sessions.push({id:uid(),cid:id,type:'learn',date:TODAY(),start:'',dur:S.set.chapMin,real:0,done:true,auto:1,note:'créée en cochant « cours appris »'})}
     else{delete x.cd;S.sessions=S.sessions.filter(s=>!(s.cid===id&&s.type==='learn'&&s.note==='créée en cochant « cours appris »'))}}
 }
 /* séance d'exercices faite : elle compte dans les exercices. Si le chapitre a une liste, on coche ceux qui ont été faits. */
@@ -88,6 +88,8 @@ function sesExo(s){const k=s.cid?chSubjKey(s.cid):'';if(!k)return;
   if(!s.done){for(const f of S.xfree||[])if(f.ses===s.id)delete S.res[f.rid];S.xfree=(S.xfree||[]).filter(f=>f.ses!==s.id);return}
   if(resList(s.cid).some(r=>!exDone(r))||(S.xfree||[]).some(f=>f.ses===s.id))return;
   const f={rid:'F|'+k+'|'+uid(),s:k,l:'Séance · '+chTitle(s.cid),ses:s.id};(S.xfree??=[]).push(f);S.res[f.rid]={s:'done',d:TODAY()}}
+/* événement de type « Tâche » : devient une tâche */
+function ev2task(e){const a=tmin(e.start),b=tmin(e.end);mut(()=>S.tasks.push(newTask({t:e.t,date:e.date||'',time:e.start||'',est:a!=null&&b>a?b-a:30,cat:e.cat||'Études',notes:e.notes||'',rec:e.rec||null})),'Tâche '+e.t);closeModal();toast('Ajouté dans tes tâches')}
 function openFiche(id){openModal('fiche',{id})}
 function interleave(ids){
   const g={};ids.forEach(id=>(g[CHS[id].s]=g[CHS[id].s]||[]).push(id));
@@ -128,13 +130,13 @@ const ACT={
  tgerr(el){const e=S.errors.find(q=>q.id===el.dataset.id);mut(()=>{e.fixed=!e.fixed})},
  tgdoc(el){const[g,i]=el.dataset.id.split('|');const d=S.goals.find(q=>q.id===g).docs[+i];mut(()=>{d.done=!d.done})},
  deldoc(el){const[g,i]=el.dataset.id.split('|');mut(()=>{S.goals.find(q=>q.id===g).docs.splice(+i,1)})},
- adddoc(el){const v=$('#newdoc').value.trim();if(!v)return;mut(()=>{S.goals.find(q=>q.id===el.dataset.id).docs.push({t:v,done:false})})},
+ adddoc(el){const v=$('#newdoc').value.trim();if(!v){toast('Écris le nom du document');return}mut(()=>{S.goals.find(q=>q.id===el.dataset.id).docs.push({t:v,done:false})})},
  tgeco(el){const x=S.eco.find(q=>q.id===el.dataset.id);mut(()=>{x.done=x.done?0:1})},
  rtday(el){tab.rout={date:el.dataset.date||TODAY()};view='rout';modal=null;render()},
  rtstep(el){const[r,s,d]=el.dataset.id.split('|');const R=S.routines.find(q=>q.id===r);mut(()=>{R.log=R.log||{};R.log[d]=R.log[d]||{};R.log[d][s]=R.log[d][s]?0:1})},
  rdate(el){const c=tab.rout||(tab.rout={date:TODAY()});const v=+el.dataset.v;c.date=v===0?TODAY():addD(c.date,v);render()},
  newrout(){openModal('rout',{o:{}})},editrout(el){openModal('rout',{o:S.routines.find(q=>q.id===el.dataset.id)})},
- saverout(el){const steps=mv('steps').split('\n').map(s=>s.trim()).filter(Boolean);
+ saverout(el){if(!mv('name').trim()){toast('Donne un nom à la routine');return}const steps=mv('steps').split('\n').map(s=>s.trim()).filter(Boolean);
   mut(()=>{let r=S.routines.find(q=>q.id===el.dataset.id);if(!r){r={id:uid(),log:{}};S.routines.push(r)}
    const old=r.steps||[];r.name=mv('name')||'Routine';r.time=mv('time');r.freq=mv('freq');r.start=mv('start')||((+mv('rev')||1)>1?TODAY():'');r.every=+mv('rev')||1;r.wfrom=r.every>1&&mv('rwf')?mondayOf(mv('rwf')):'';r.days=[0,1,2,3,4,5,6].filter(d=>mv('rd'+d));
    r.steps=steps.map((t,i)=>({id:(old[i]&&old[i].t===t)?old[i].id:(old.find(o=>o.t===t)||{}).id||uid(),t}))},'Routine');closeModal()},
@@ -162,11 +164,22 @@ const ACT={
  saveses(el){mut(()=>{let s=S.sessions.find(q=>q.id===el.dataset.id);if(!s){s={id:uid()};S.sessions.push(s)}
    Object.assign(s,{type:mv('type'),cid:mv('cid'),date:mv('date')||TODAY(),start:mv('start'),dur:+mv('dur')||60,real:+mv('real')||0,done:mv('done'),note:mv('note')})},'Séance');closeModal()},
  delses(el){mut(()=>{S.sessions=S.sessions.filter(q=>q.id!==el.dataset.id)},'Séance supprimée');closeModal()},
- newev(el){openModal('ev',{o:{date:el.dataset.date||TODAY()}})},editev(el){openModal('ev',{o:S.events.find(q=>q.id===el.dataset.id)})},
+ newev(el){openModal('ev',{o:{date:el.dataset.date||TODAY()}})},editev(el){openModal('ev',{o:S.events.find(q=>q.id===el.dataset.id),occ:el.dataset.date||''})},
  saveev(el){const rf=mv('rf');const t=mv('t').trim();if(!t){toast('Donne un titre');return}
+  {const a=tmin(mv('start')),b=tmin(mv('end'));if(a!=null&&b!=null&&b<=a){toast('L’heure de fin doit être après le début');return}}
+  /* « Tâche » : une vraie tâche, qui se coche */
+  if(mv('type')==='task'&&!el.dataset.id){ev2task({t,date:mv('date'),start:mv('start'),end:mv('end'),cat:mv('cat'),notes:mv('notes'),rec:rf?{f:rf,every:+mv('rev')||1,end:mv('rend'),days:[]}:null});return}
+  const occ=modal&&modal.occ;
+  if(mv('scope')==='one'&&occ){mut(()=>{const e=S.events.find(q=>q.id===el.dataset.id);(e.skip=e.skip||[]).push(occ);const n=JSON.parse(JSON.stringify(e));delete n.skip;delete n.edt;
+   S.events.push(Object.assign(n,{id:uid(),t,type:mv('type'),date:mv('date')===e.date?occ:mv('date'),cat:mv('cat'),start:mv('start'),end:mv('end'),notes:mv('notes'),rec:null}))},'Une seule fois : '+t);closeModal();return}
   mut(()=>{let e=S.events.find(q=>q.id===el.dataset.id);if(!e){e={id:uid()};S.events.push(e)}
    Object.assign(e,{t,type:mv('type'),date:mv('date'),cat:mv('cat'),start:mv('start'),end:mv('end'),notes:mv('notes'),rec:rf?{f:rf,every:+mv('rev')||1,from:(+mv('rev')||1)>1&&mv('rwf')?mondayOf(mv('rwf')):'',end:mv('rend'),days:[]}:null})},'Événement '+t);closeModal()},
- delev(el){mut(()=>{S.events=S.events.filter(q=>q.id!==el.dataset.id)},'Événement supprimé');closeModal()},
+ delev(el){const id=el.dataset.id,e=S.events.find(q=>q.id===id),occ=modal&&modal.occ;if(!e)return;
+  const all=()=>{mut(()=>{S.events=S.events.filter(q=>q.id!==id)},'Événement supprimé');closeModal();toast('Événement supprimé','undo')};
+  if(!(e.rec&&e.rec.f)){all();return}
+  const d=dlg(`<h2 style="margin-top:0">Supprimer « ${esc(e.t)} » ?</h2><p class="mut">Cet événement se répète.</p><div style="display:grid;gap:8px">${occ?`<button class="btn" data-s="one">Seulement le ${fmt(occ)}</button><button class="btn" data-s="next">Le ${fmt(occ)} et tous les suivants</button>`:''}<button class="btn bad" data-s="all">Toute la série</button></div>`);
+  d.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{d.close();const s=b.dataset.s;if(s==='all'||(s==='next'&&occ<=e.date)){all();return}
+   mut(()=>{const x=S.events.find(q=>q.id===id);if(s==='one')(x.skip=x.skip||[]).push(occ);else x.rec.end=addD(occ,-1)},'Répétition modifiée');closeModal();toast(s==='one'?'Supprimé le '+fmt(occ)+' seulement':'Supprimé à partir du '+fmt(occ),'undo')})},
  newdl(el){openModal('dl',{o:{goal:el.dataset.goal||''}})},editdl(el){openModal('dl',{o:S.deadlines.find(q=>q.id===el.dataset.id)})},
  savedl(el){const t=mv('t').trim();if(!t){toast('Donne un intitulé');return}
   mut(()=>{let d=S.deadlines.find(q=>q.id===el.dataset.id);if(!d){d={id:uid(),cat:'Études'};S.deadlines.push(d)}if(d.date&&d.date===S.set.endDate&&mv('date'))S.set.endDate=mv('date');
@@ -182,14 +195,14 @@ const ACT={
  ropen(el){openModal('res',{id:el.dataset.id})},
  saveres(el){const rid=el.dataset.id;mut(()=>{const v=S.res[rid]=S.res[rid]||{};v.s=mv('s');v.d=mv('d')||((v.s==='done'||v.s==='corrected')?TODAY():'');v.q=mv('diff');v.min=+mv('min')||0;v.n=mv('n')});closeModal()},
  addxr(el){openModal('xr',{id:el.dataset.id})},
- savexr(el){const l=mv('l').trim();if(!l)return;mut(()=>{const x=cst(el.dataset.id);x.xr=x.xr||[];x.xr.push({id:uid(),l,g:mv('g')||'Ajout perso',t:mv('ty')})});closeModal()},
+ savexr(el){const l=mv('l').trim();if(!l){toast('Donne un libellé');return}mut(()=>{const x=cst(el.dataset.id);x.xr=x.xr||[];x.xr.push({id:uid(),l,g:mv('g')||'Ajout perso',t:mv('ty')})});closeModal()},
  delxr(el){const[cid,,rid]=el.dataset.id.split('|');mut(()=>{const x=cst(cid);x.xr=(x.xr||[]).filter(r=>r.id!==rid);delete S.res[el.dataset.id]});closeModal()},
  newerr(el){openModal('err',{o:{cid:el.dataset.cid||''}})},editerr(el){openModal('err',{o:S.errors.find(q=>q.id===el.dataset.id)})},
- saveerr(el){mut(()=>{let e=S.errors.find(q=>q.id===el.dataset.id);if(!e){e={id:uid(),fixed:false};S.errors.push(e)}Object.assign(e,{ex:mv('ex'),txt:mv('txt'),date:mv('date')||TODAY(),cid:mv('cid')})},'Erreur notée');closeModal()},
+ saveerr(el){if(!mv('ex').trim()&&!mv('txt').trim()){toast('Note l’exercice ou ce qui n’a pas marché');return}mut(()=>{let e=S.errors.find(q=>q.id===el.dataset.id);if(!e){e={id:uid(),fixed:false};S.errors.push(e)}Object.assign(e,{ex:mv('ex'),txt:mv('txt'),date:mv('date')||TODAY(),cid:mv('cid')})},'Erreur notée');closeModal()},
  newann(){openModal('ann',{})},editann(el){openModal('ann',{o:S.annales.find(q=>q.id===el.dataset.id)})},
- saveann(el){mut(()=>{let a=S.annales.find(q=>q.id===el.dataset.id);if(!a){a={id:uid(),status:''};S.annales.push(a)}Object.assign(a,{concours:mv('concours'),year:+mv('year')||'',subj:mv('subj'),note:mv('note'),score:mv('score')===''?'':+mv('score'),max:+mv('max')||20,min:+mv('min')||0,done:mv('done')});if(a.score!==''&&!a.status)a.status='done';annToErrors(a)});closeModal()},
+ saveann(el){if(!mv('concours').trim()&&!mv('subj').trim()){toast('Indique l’examen ou la matière');return}mut(()=>{let a=S.annales.find(q=>q.id===el.dataset.id);if(!a){a={id:uid(),status:''};S.annales.push(a)}Object.assign(a,{concours:mv('concours'),year:+mv('year')||'',subj:mv('subj'),note:mv('note'),score:mv('score')===''?'':+mv('score'),max:+mv('max')||20,min:+mv('min')||0,done:mv('done')});if(a.score!==''&&!a.status)a.status='done';annToErrors(a)});closeModal()},
  newgoal(){openModal('goal',{})},editgoal(el){openModal('goal',{o:S.goals.find(q=>q.id===el.dataset.id)})},
- savegoal(el){const n=mv('name').trim();if(!n)return;mut(()=>{let g=S.goals.find(q=>q.id===el.dataset.id);if(!g){g={id:'g'+uid(),docs:[],resources:'',admin:'',notes:''};S.goals.push(g);tab.goals={g:g.id}}Object.assign(g,{name:n,cat:mv('cat')||g.cat||'Études',desc:mv('desc'),cond:mv('cond'),prio:+mv('prio')})});closeModal()},
+ savegoal(el){const n=mv('name').trim();if(!n){toast('Donne un nom à l’objectif');return}mut(()=>{let g=S.goals.find(q=>q.id===el.dataset.id);if(!g){g={id:'g'+uid(),docs:[],resources:'',admin:'',notes:''};S.goals.push(g);tab.goals={g:g.id}}Object.assign(g,{name:n,cat:mv('cat')||g.cat||'Études',desc:mv('desc'),cond:mv('cond'),prio:+mv('prio')})});closeModal()},
  gtab(el){tab.goals=Object.assign({},tab.goals,{g:el.dataset.v});render()},
  newmoodle(){openModal('moodle',{})},editmoodle(el){openModal('moodle',{o:S.moodle.find(q=>q.id===el.dataset.id)})},
  savemoodle(el){mut(()=>{let m=S.moodle.find(q=>q.id===el.dataset.id);if(!m){m={id:uid(),status:''};S.moodle.push(m)}Object.assign(m,{subj:mv('subj'),title:mv('title'),link:/^https:\/\//.test(mv('link'))?mv('link'):'',date:mv('date')})});closeModal()},
@@ -200,7 +213,7 @@ const ACT={
  replan(){analyze('late');view='ai';render()},
  calnav(el){const c=tab.cal;const v=+el.dataset.v;const d=P(c.date);
   if(c.mode==='day')c.date=addD(c.date,v);else if(c.mode==='week')c.date=addD(c.date,7*v);else if(c.mode==='month'){d.setDate(1);d.setMonth(d.getMonth()+v);c.date=iso(d)}else{d.setFullYear(d.getFullYear()+v);c.date=iso(d)}render()},
- caltoday(){tab.cal.date=TODAY();render()},calmode(el){tab.cal.mode=el.dataset.v;render()},
+ caltoday(){tab.cal.date=TODAY();render()},calmode(el){(tab.cal||(tab.cal={mode:'week',date:TODAY()})).mode=el.dataset.v;if(el.dataset.go)view='cal';render()},
  stab(el){tab.study.t=el.dataset.v;render()},
  splnav(el){const v=+el.dataset.v;tab.study.from=v===0?TODAY():addD(tab.study.from,v);render()},
  spl(el){openModal('spl',{v:el.dataset.v})},
@@ -224,7 +237,7 @@ const ACT={
  send(){const i=$('#chatin');const v=i&&i.value.trim();if(v)sendChat(v)},
  addmem(){const v=$('#memin').value.trim();if(v)mut(()=>S.mem.push({id:uid(),t:v}))},delmem(el){mut(()=>{S.mem=S.mem.filter(m=>m.id!==el.dataset.id)})},
  addinstr(){const v=$('#instin').value.trim();if(v)mut(()=>S.instr.push({id:uid(),t:v}))},delinstr(el){mut(()=>{S.instr=S.instr.filter(m=>m.id!==el.dataset.id)})},
- sref(el){const T=tab.stats;const v=+el.dataset.v;const p=T.per;T.ref=p==='day'?addD(T.ref,v):p==='week'?addD(T.ref,7*v):p==='month'?(()=>{const d=P(T.ref);d.setDate(1);d.setMonth(d.getMonth()+v);return iso(d)})():p==='year'?(()=>{const d=P(T.ref);d.setFullYear(d.getFullYear()+v);return iso(d)})():T.ref;render()},
+ sref(el){const T=tab.stats;const v=+el.dataset.v;const p=T.per,was=T.ref;T.ref=p==='day'?addD(T.ref,v):p==='week'?addD(T.ref,7*v):p==='month'?(()=>{const d=P(T.ref);d.setDate(1);d.setMonth(d.getMonth()+v);return iso(d)})():p==='year'?(()=>{const d=P(T.ref);d.setFullYear(d.getFullYear()+v);return iso(d)})():T.ref;if(T.ref>TODAY())T.ref=v>0&&was<TODAY()?TODAY():was;render()},
  sper(el){tab.stats.per=el.dataset.v;render()},
  addcat(){mut(()=>S.set.cats.push(['Nouvelle catégorie','#a1a1a8']))},delcat(el){mut(()=>S.set.cats.splice(+el.dataset.i,1))},
  notif(){try{Notification.requestPermission().then(p=>toast(p==='granted'?'Notifications autorisées':'Notifications refusées'))}catch(e){toast('Notifications non disponibles ici')}},
@@ -274,6 +287,7 @@ const CHG={
  cnote(el){UNDO.push(JSON.stringify(S));REDO=[];cst(el.dataset.id).n=el.value;persist()},
  set(el){mut(()=>{const k=el.dataset.k;S.set[k]=el.type==='number'?(el.value===''?null:+el.value):el.value;if(k==='theme'||k==='accent')applyTheme()})},
  accc(el){mut(()=>{S.set.accent=el.value;applyTheme()},'Accent modifié')},
+ calrt(el){mut(()=>{S.set.calRt=el.checked})},
  color(el){mut(()=>{S.set.colors[el.dataset.k]=el.value;applyTheme()})},
  catcol(el){mut(()=>{S.set.cats[+el.dataset.i][1]=el.value})},catname(el){mut(()=>{S.set.cats[+el.dataset.i][0]=el.value})},
  prio(el){mut(()=>{S.set.prios[+el.dataset.i]=el.value})},remo(el){mut(()=>{S.set.rem=[{o:+el.value||0,t:(S.set.rem[0]||{}).t||'09:00'}]})},remt(el){const t=window.normTime?normTime(el.value):el.value;mut(()=>{S.set.rem=t?[{o:(S.set.rem[0]||{}).o||0,t}]:[]})},
@@ -283,13 +297,13 @@ const CHG={
 function restoreFocus(el){const k=el.dataset.k,c=el.dataset.c;const n=document.querySelector(`[data-c="${c}"][data-k="${k}"]`);if(n&&n.tagName==='INPUT'){n.focus();const l=n.value.length;try{n.setSelectionRange(l,l)}catch(e){}}}
 
 document.addEventListener('click',e=>{
-  if(e.target.id==='mbg'){closeModal();return}
+  if(e.target.id==='mbg'){if(window.keepInput&&keepInput())return;closeModal();return}
   const el=e.target.closest('[data-a]');if(!el)return;
   const f=ACT[el.dataset.a];if(f){e.preventDefault();try{f(el,e)}catch(err){console.error(err);toast('Une erreur est survenue : '+err.message)}}
 });
 document.addEventListener('change',e=>{const el=e.target.closest('[data-c]');if(!el)return;const f=CHG[el.dataset.c];if(f)try{f(el,e)}catch(err){console.error(err)}});
 document.addEventListener('keydown',e=>{
-  if(e.key==='Escape'&&modal)closeModal();
+  if(e.key==='Escape'&&modal&&!document.querySelector('dialog[open]')&&!(window.keepInput&&keepInput()))closeModal();
   if(e.key==='Enter'&&e.target.id==='chatin'){e.preventDefault();ACT.send()}
   if((e.metaKey||e.ctrlKey)&&e.key==='z'&&!/INPUT|TEXTAREA/.test(e.target.tagName)){e.preventDefault();e.shiftKey?redo():undo()}
 });

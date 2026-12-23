@@ -1,6 +1,6 @@
 /* Flashcards : une partie « Avec IA », une partie « Sans IA » */
 (function(){const va=vAnki;
-VIEWS.anki=vAnki=function(){const real=aiVisible();const T=tab.anki||(tab.anki={t:real?'gen':'imp',sub:''});
+VIEWS.anki=vAnki=function(){const real=aiVisible();const T=tab.anki||(tab.anki={t:hasCards()?'cards':real?'gen':'imp',sub:''});
   const lab=h=>h.replace('>Générateur<','>Avec IA : générateur<').replace('>Importer<','>Sans IA : importer<');
   if(real)return lab(va.apply(this,arguments));
   const tabs='<h1>Flashcards</h1><div class="tabs">'+[['gen','Avec IA : générateur'],['imp','Sans IA : importer'],['cards','Flashcards']].map(([k,n])=>'<button class="tab '+(T.t===k?'on':'')+'" onclick="tab.anki.t=\''+k+'\';render()">'+n+'</button>').join('')+'</div>';

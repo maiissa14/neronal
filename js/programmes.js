@@ -117,6 +117,24 @@ univ:{label:'Université',situation:['univ'],filieres:[
  {id:'univ_autre',label:'Autre : je choisis mes matières moi-même',subjects:[]}]}
 };
 window.PROG=PROG;
+/* Voie générale : tronc commun et spécialités, à composer. Titres indicatifs, à comparer avec son cours. */
+{const of=(lv,n)=>{for(const f of PROG[lv].filieres)for(const s of f.subjects)if(s[0]===n)return s;return null};
+window.SPE_LYC={
+ premiere:{max:3,common:['Français','Histoire-géographie','Anglais'].map(n=>of('premiere',n)),spe:[of('premiere','Mathématiques'),of('premiere','Physique-chimie'),
+  ['SVT','memo','Les divisions cellulaires|La réplication de l’ADN|Mutations et variabilité génétique|L’histoire humaine lue dans son génome|L’expression du patrimoine génétique|Les enzymes|La structure du globe terrestre|La dynamique de la lithosphère|Les écosystèmes|L’humanité et les écosystèmes|Variation génétique et santé|Le système immunitaire'],
+  of('premiere','SES'),
+  ['HGGSP','memo','Comprendre un régime politique : la démocratie|Analyser les dynamiques des puissances internationales|Étudier les divisions politiques du monde : les frontières|S’informer : un regard critique sur les sources|Analyser les relations entre États et religions'],
+  ['HLP','redac','Les pouvoirs de la parole : l’art de la parole|Les pouvoirs de la parole : l’autorité de la parole|Les pouvoirs de la parole : les séductions de la parole|Les représentations du monde : découverte du monde et pluralité des cultures|Les représentations du monde : décrire, figurer, imaginer|Les représentations du monde : l’homme et l’animal'],
+  ['LLCE Anglais','lang','Imaginaires|Rencontres|Méthode : synthèse de documents|Méthode : expression orale'],
+  of('premiere','NSI')]},
+ terminale:{max:2,common:['Philosophie','Histoire-géographie','Anglais'].map(n=>of('terminale',n)),spe:[of('terminale','Mathématiques'),of('terminale','Physique-chimie'),
+  ['SVT','memo','L’origine du génotype des individus|La complexification des génomes|L’évolution des génomes dans les populations|Le temps et les roches|Les traces du passé mouvementé de la Terre|L’organisation des plantes à fleurs|La plante, productrice de matière organique|La reproduction de la plante|La domestication des plantes|Les climats de la Terre|Le mouvement et le système nerveux|La cellule musculaire et l’énergie|Le contrôle de la glycémie|Le stress'],
+  of('terminale','SES'),
+  ['HGGSP','memo','De nouveaux espaces de conquête|Faire la guerre, faire la paix|Histoire et mémoires|Le patrimoine : identifier, protéger, valoriser|L’environnement, entre exploitation et protection|L’enjeu de la connaissance'],
+  ['HLP','redac','La recherche de soi : éducation, transmission et émancipation|La recherche de soi : les expressions de la sensibilité|La recherche de soi : les métamorphoses du moi|L’humanité en question : création, continuités et ruptures|L’humanité en question : histoire et violence|L’humanité en question : l’humain et ses limites'],
+  ['LLCE Anglais','lang','Arts et débats d’idées|Expression et construction de soi|Voyages, territoires, frontières|Méthode : synthèse de documents|Méthode : traduction'],
+  ['NSI','code','Structures de données|Bases de données|Architectures matérielles, systèmes et réseaux|Langages et programmation|Algorithmique|Histoire de l’informatique']]}};
+for(const y of Object.values(window.SPE_LYC)){y.common=y.common.filter(Boolean);y.spe=y.spe.filter(Boolean)}}
 /* ce que l'élève doit savoir sur la date des programmes (calendrier officiel connu en décembre 2026) */
 window.PROG_NOTE={sixieme:'Maths : programme de 2025.',cinquieme:'Maths et français : nouveaux programmes de la rentrée 2026.',
  quatrieme:'Les programmes de maths et de français de 4e changent à la rentrée 2027.',troisieme:'Les programmes de maths et de français de 3e changent à la rentrée 2028.',
