@@ -54,9 +54,9 @@ const docs=()=>S.docs||(S.docs=[]);
 const say=m=>{busy=m;const e=document.getElementById('busy');if(e)e.textContent=m};
 const why=e=>['quota','noai','key','model'].includes(e.code)?e.message+' Les pages faites sont gardées.':'Arrêt : '+(e.code||'')+' '+(e.message||'')+'. Relance pour reprendre.';
 let working=false;
-async function convImport(f,o){if(!f||working)return;if(!o){o=await askPdf(f.name);if(o===undefined)return}if(o.ch&&o.pdf)fileAdd(o.ch,f);working=true;try{say('Envoi du PDF…');const as=await window.appSvc.use('assets'),pdf=await pdfjsLib.getDocument({data:await f.arrayBuffer()}).promise,u=await as.upload(f),d={id:'doc'+Date.now(),n:f.name,u:u.url,total:pdf.numPages,pages:[],ch:o.ch||'',mdF:!!o.md};mut(()=>docs().push(d),'PDF importé');docSel=d.id;working=false;convRun(d.id)}catch(e){working=false;say(why(e))}}
+async function convImport(f,o){if(!f||working)return;if(!o){o=await askPdf(f.name);if(o===undefined)return}if(o.ch&&o.pdf)fileAdd(o.ch,f);working=true;try{say('Envoi du PDF…');const as=await window.appSvc.use('assets'),pdf=await (await needPdf()).getDocument({data:await f.arrayBuffer()}).promise,u=await as.upload(f),d={id:'doc'+Date.now(),n:f.name,u:u.url,total:pdf.numPages,pages:[],ch:o.ch||'',mdF:!!o.md};mut(()=>docs().push(d),'PDF importé');docSel=d.id;working=false;convRun(d.id)}catch(e){working=false;say(why(e))}}
 async function convRun(id){if(working)return;working=true;const d=()=>docs().find(x=>x.id===id);
- try{const smp=await window.appSvc.use('sample'),as=await window.appSvc.use('assets'),pdf=await pdfjsLib.getDocument({data:await(await fetch(d().u)).arrayBuffer()}).promise;
+ try{const smp=await window.appSvc.use('sample'),as=await window.appSvc.use('assets'),pdf=await (await needPdf()).getDocument({data:await(await fetch(d().u)).arrayBuffer()}).promise;
   for(let i=1;i<=pdf.numPages;i++){if(d().pages[i-1]?.md)continue;say('Conversion de la page '+i+' sur '+pdf.numPages+'…');
    const pg=await pdf.getPage(i),base=pg.getViewport({scale:1}),vp=pg.getViewport({scale:1400/base.width}),c=document.createElement('canvas');c.width=vp.width;c.height=vp.height;await pg.render({canvasContext:c.getContext('2d'),viewport:vp}).promise;
    const blob=await new Promise(res=>c.toBlob(res,'image/jpeg',.82)),img=d().pages[i-1]?.img||(await as.upload(blob)).url,txt=(await pg.getTextContent()).items.map(x=>x.str).join(' ');
@@ -117,7 +117,7 @@ async function genRun(){if(working)return;const ch=ankiCh,mode=document.getEleme
    mut(()=>{((S.cards??={})[ch]??=[]).push(...cards);(S.gen??={})[sig]=1},null)}
   say(added+' carte(s) créées sur '+parts.length+' partie(s)'+(fails?', '+fails+' partie(s) trop longues n’ont pas pu être lues : relance pour les refaire':'')+'. Relis les cartes : la couverture n’est pas vérifiée automatiquement.');if(added){try{toast('Flashcards générées : '+added+' carte'+(added>1?'s':''))}catch(_){}}}catch(e){say(why(e))}working=false;render()}
 function rich(el,s){const m=[],t=String(s).replace(/\$\$[\s\S]+?\$\$|\\\[[\s\S]+?\\\]|\\\([\s\S]+?\\\)|\$[^$\n]+?\$/g,x=>'@@'+(m.push(x)-1)+'@@');
- if(window.marked&&window.DOMPurify){el.innerHTML=DOMPurify.sanitize(marked.parse(t).replace(/@@(\d+)@@/g,(_,i)=>esc(m[i])),{FORBID_TAGS:['style','form','img'],FORBID_ATTR:['style']});window.MathJax?.typesetPromise?.([el])}else el.textContent=s}
+ if(window.marked&&window.DOMPurify){el.innerHTML=DOMPurify.sanitize(marked.parse(t).replace(/@@(\d+)@@/g,(_,i)=>esc(m[i])),{FORBID_TAGS:['style','form','img'],FORBID_ATTR:['style']});if(m.length)needMath().then(M=>el.isConnected&&M.typesetPromise([el])).catch(()=>{})}else el.textContent=s}
 function review(ch){fcOpen(ch)}
 /* ===== Flashcards : dossiers, piles et révision plein écran ===== */
 const FST=[[1,'Pas maîtrisée','#e5484d'],[2,'À revoir','#f08a24'],[3,'Maîtrisée','#30a46c']];
@@ -150,7 +150,6 @@ function fcMix(){rv.order=(S.cards[rv.cid]||[]).slice().sort(()=>Math.random()-.
 function fcRate(v){const l=fcList(),c=l[rv.i];if(!c)return;mut(()=>srsRate(c,v),null);rv.n++;rv.back=false;rv.del=false;
  const nl=fcList();if(nl.includes(c))rv.i++;if(rv.i>=nl.length)rv.end=true;fcDraw()}
 function fcResetSet(){if(!rv.rs){rv.rs=true;rv.del=false;fcDraw();return}const l=(S.cards[rv.cid]||[]).filter(c=>!rv.set||(c.set||'Cartes')===rv.set);mut(()=>{for(const c of l)srsReset(c)},'Set réinitialisé');rv.rs=false;rv.i=0;rv.back=false;rv.end=false;fcDraw();toast('Set réinitialisé','undo')}
-function fcReset1(){const c=fcList()[rv.i];if(!c)return;mut(()=>{srsReset(c)},'Carte réinitialisée');fcDraw()}
 function fcDel(){const c=fcList()[rv.i];if(!c)return;if(!rv.del){rv.del=true;rv.rs=false;fcDraw();return}const all=S.cards[rv.cid];mut(()=>{all.splice(all.indexOf(c),1)},'Carte supprimée');rv.del=false;if(!all.length){fcClose();return}fcDraw()}
 function fcEdit(){const c=fcList()[rv.i];if(!c)return;const e=dlg('<h2 style="margin-top:0">Modifier la carte</h2><p>Question</p><textarea class="q" rows="4" style="width:100%"></textarea><p>Réponse</p><textarea class="a" rows="6" style="width:100%"></textarea><p><button class="btn pri ok">Enregistrer</button></p>');e.querySelector('.q').value=c.q;e.querySelector('.a').value=c.a;e.querySelector('.ok').onclick=()=>{mut(()=>{c.q=e.querySelector('.q').value;c.a=e.querySelector('.a').value},'Carte modifiée');e.close();fcDraw()}}
 function fcClose(){if(!rv)return;const x=rv;rv=null;fcDraw();if(x.n>0){const d=new Date(x.t0),mins=Math.max(1,Math.round((Date.now()-x.t0)/60000));

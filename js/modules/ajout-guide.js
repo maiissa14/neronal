@@ -45,14 +45,12 @@ function lastStep(){const n={class:'Cours en classe',learn:'Apprendre',rev:'Rév
 function afterCh(id){W.cid=id;if(W.type==='exo'){W.stype='exo';show(fileStep())}else{W.stype=W.type==='fc'?'mem':W.type;show(lastStep())}}
 window.__calAddMenu=function(date,time){W.date=date||TODAY();W.time=time||'';W.hist=[];W.cur='';W.file=null;
   W.d=dlg('<div id="wz"></div>');show(step1(),false);return W.d};
-ACT.wzclose=()=>{W.d&&W.d.close()};
 ACT.wzback=()=>{const h=W.hist.pop();if(h){W.cur='';show(h,false)}};
 ACT.wzlt=el=>{W.type=el.dataset.k;show(subjStep())};
 ACT.wzk=el=>{W.type=el.dataset.k;show(W.type==='work'?workChoice():subjStep())};
 ACT.wzrev=el=>{W.type=el.dataset.k;show(W.type==='fc'?fcStep():subjStep())};
 ACT.wzsub=el=>{W.sk=el.dataset.k;if(W.type==='class'){W.cid='';W.stype='class';show(lastStep());return}show(chStep())};
 ACT.wzch=el=>afterCh(el.dataset.id);
-function reopen(){if(!W.d||!W.d.open){const cur=W.cur,h=W.hist;W.d=dlg('<div id="wz"></div>');W.hist=h;W.cur='';show(cur,false)}}
 ACT.wznewch=()=>{const keep=W.cur;W.d.close();ncOpen2({sk:W.sk,date:W.date},keep)};
 ACT.wznewsub=()=>{const keep=W.cur;W.d.close();ncOpen2({date:W.date,newSub:1},keep)};
 function ncOpen2(o,keep){window.__ncOpen({sk:o.sk,date:undefined,after:id=>{W.sk=chSubjKey(id);W.d=dlg('<div id="wz"></div>');W.cur='';show(keep,false);afterCh(id)}});

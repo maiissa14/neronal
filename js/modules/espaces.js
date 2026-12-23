@@ -24,7 +24,7 @@ window.__hues=function(o2){o2=o2||{};
 window.spaceColors=()=>{const o={},h=__hues();for(const s of spaces())o[s.id]=h[s.id]||s.color;return o};
 window.syncSpaces=function(){
   if(typeof S==='undefined'||!S||!S.set)return;
-  ZONES.length=3;NAVG.length=4;/* Études, Perso, Routines, Pro */
+  ZONES.length=3;NAVG.length=2;/* Études, Routines ; Perso et Pro sont des onglets de « Tâches » */
   const HU=__hues();for(const s of spaces())if(HU[s.id])s.color=HU[s.id];
   for(const s of spaces()){
     if(!S.set.cats.some(c=>c[0]===s.name))S.set.cats.push([s.name,s.color]);else{const c=S.set.cats.find(c=>c[0]===s.name);if(c[1]!==s.color)c[1]=s.color}

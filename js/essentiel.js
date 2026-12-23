@@ -53,7 +53,7 @@ ACT.startday=()=>{if(D&&D.isConnected)return;D=dlg('<div class="dq" aria-live="p
 /* ---------- recherche ---------- */
 const flat=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
 function index(){const o=[],add=(g,t,sub,go)=>t&&o.push({g,t:String(t),sub:sub||'',f:flat(t+' '+(sub||'')),go}),hide=S.set.hide||[];
-  for(const [v,l] of [['dash','Tableau de bord'],['cal','Calendrier'],['goals','Objectifs'],['set','Paramètres'],...NAVG.filter(g=>zoneOn(g[0])).flatMap(g=>g[3].map(([v,l])=>[v,v===g[0]?g[1]:l]))])if(!hide.includes(v))add('Pages',l,'',()=>__setView(v));
+  for(const [v,l] of [['dash','Tableau de bord'],['cal','Calendrier'],['tasks','Tâches'],['goals','Objectifs'],['set','Paramètres'],...NAVG.filter(g=>zoneOn(g[0])).flatMap(g=>g[3].map(([v,l])=>[v,v===g[0]?g[1]:l]))])if(!hide.includes(v))add('Pages',l,'',()=>__setView(v));
   for(const id of allIds())add('Chapitres',chTitle(id),SUBJ[chSubjKey(id)],()=>openFiche(id));
   for(const x of S.tasks)add('Tâches',x.t,x.date?fmt(x.date):'',()=>ACT.edittask({dataset:{id:x.id}}));
   for(const x of S.deadlines)add('Échéances',x.t,x.date?fmt(x.date):'',()=>ACT.editdl({dataset:{id:x.id}}));

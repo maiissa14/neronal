@@ -55,6 +55,5 @@ ACT.acctrestore=async function(){say('Recherche de la sauvegarde…');
 ACT.acctout=function(){driveUnlink();toast('Google Drive déconnecté (ta copie reste dans le Drive)');render();panel()};
 ACT.acctwipe=async function(){if(!await confirmDlg('Supprimer ta copie sur Google Drive ?','La sauvegarde et ses fichiers seront effacés de ton Drive. Tes données sur cet appareil restent.','Supprimer'))return;
   try{if(!driveReady())await driveSignIn(true);await driveDeleteCopy();toast('Copie Drive supprimée');render();panel()}catch(e){say(e.message||'Échec')}};
-ACT.acctset=function(){__setView('set')};
 })();
 

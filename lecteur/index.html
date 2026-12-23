@@ -14,6 +14,7 @@
 <link rel="apple-touch-icon" href="icons/icon-180.png">
 <link rel="preload" href="fonts/folio-serif.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="css/app.css">
+<style>/* Neronal : décor et réglages derrière « ⋯ » */body:not(.plus) :is(#details-btn,#light-btn,#settings-btn){display:none!important}#plus-btn{font-size:22px;line-height:1}</style>
 <script type="importmap">{ "imports": { "three": "./vendor/three/three.module.min.js" } }</script>
 </head>
 <!-- .s: only on the shelf; .r: only while a book is open. Icons and names: ui.js -->
@@ -31,6 +32,7 @@
   <button type="button" id="bar-name" hidden></button>
   <div class="cap">
     <button type="button" class="ib r" id="rb-bookmark" data-i="flag" data-n="Bookmark" aria-pressed="false"></button>
+    <button type="button" class="ib" id="plus-btn" title="Décor et réglages" aria-label="Décor et réglages" aria-expanded="false">⋯</button>
     <button type="button" class="ib" id="details-btn" data-i="info" data-n="About this book"></button>
     <button type="button" class="ib" id="light-btn" data-n="Light and room" aria-haspopup="true" aria-expanded="false"><span data-i="lamp"></span><span id="light-time"></span></button>
     <button type="button" class="ib s" id="add-btn" data-i="plus" data-n="Add PDFs" aria-haspopup="true" aria-expanded="false"></button>
@@ -123,6 +125,7 @@
 <input type="file" id="backup-input" accept=".zip,application/zip" hidden>
 
 <script src="js/francais.js"></script>
+<script>{const b=document.getElementById('plus-btn');b.onclick=()=>b.setAttribute('aria-expanded',document.body.classList.toggle('plus'))}</script>
 <script type="module" src="js/main.js"></script>
 <script type="module" src="js/neronal.js"></script>
 </body>
