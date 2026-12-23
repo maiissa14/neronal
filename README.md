@@ -2,7 +2,7 @@
 
 Créé par **Maïssa Oufkir**, étudiante ([maiissa14](https://github.com/maiissa14) sur GitHub).
 
-Neronal est un espace pour organiser tes études, ta vie perso et pro, qui se personnalise à la première ouverture. Il s'adresse aux lycéens, aux étudiants et à toute personne qui prépare des examens ou des concours et veut tout garder au même endroit.
+Neronal est un espace pour organiser tes études, ta vie perso et pro, qui se personnalise à la première ouverture. Il s'adresse aux collégiens, aux lycéens, aux étudiants et à toute personne qui prépare des examens ou des concours et veut tout garder au même endroit.
 
   **Utiliser l'application : https://maiissa14.github.io/neronal/**
 
@@ -44,7 +44,7 @@ Neronal est un espace pour organiser tes études, ta vie perso et pro, qui se pe
 - **Mes révisions** : une seule file du jour avec les cartes dues, les cours, les exercices et les erreurs à retravailler. Chaque carte revient à sa propre date selon ta note.
 - **QCM** à partir de tes cartes, **annales** notées, **minuteur** de séance et statistiques de mémorisation.
 - **Flashcards** : création, import depuis un fichier texte ou un collage, fiches LaTeX, mode révision, génération avec l'IA (facultatif).
-- Un **parcours type** (lycée, prépa, licence…) pour démarrer avec des matières et des chapitres déjà prêts.
+- Un **parcours type** (collège, lycée, prépa, licence…) pour démarrer avec des matières et des chapitres déjà prêts.
 
 **Personnaliser**
 - Appui long sur une matière ou un chapitre pour le renommer, changer sa couleur ou son icône (100 icônes au choix), ou le supprimer.

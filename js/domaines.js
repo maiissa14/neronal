@@ -4,6 +4,7 @@
 (function(){
 /* Cursus : id, libellé, années, groupe de situation, niveau de programme type éventuel */
 const CURSUS=[
+ {id:'college',label:'Collège',years:['Sixième','Cinquième','Quatrième','Troisième'],g:['lycee'],preset:{'Sixième':'sixieme','Cinquième':'cinquieme','Quatrième':'quatrieme','Troisième':'troisieme'}},
  {id:'lycee',label:'Lycée',years:['Seconde','Première','Terminale'],g:['lycee'],preset:{'Seconde':'seconde','Première':'premiere','Terminale':'terminale'}},
  {id:'prepa',label:'Classe préparatoire',years:['1re année','2e année'],g:['prepa'],preset:{'1re année':'prepa'}},
  {id:'licence',label:'Licence',years:['L1','L2','L3'],g:['univ'],preset:{'L1':'univ'}},

@@ -29,7 +29,7 @@ const Q=[
 {id:'1.5',t:'Dans quel pays étudies-tu ?',type:'single',opts:['France','Belgique','Suisse','Québec','Maghreb','Autre']},
 {id:'1.7',off:1,t:'Prépares-tu un concours ?',type:'single',opts:['Non','Oui'],def:'Non',show:()=>zone('Études'),hint:'Si oui, la page Objectifs affiche aussi la partie concours. Tu pourras le changer dans Paramètres.'},
 {id:'2.1',s:1,t:'Quel est ton niveau ou ta classe ?',type:'level',show:()=>zone('Études')},
-{id:'2.2',s:1,t:'Quelle est ta filière ou tes spécialités ?',type:'filiere',show:()=>zone('Études')},
+{id:'2.2',s:1,t:'Quelle est ta filière ou tes spécialités ?',type:'filiere',show:()=>zone('Études')&&P.cursusId!=='college'},
 {id:'2.3',s:1,t:'Quelles matières suis-tu ?',type:'subjects',show:()=>zone('Études'),hint:'Presque tout dans l’appli en dépend. Ajoute ou retire ce que tu veux.'},
 {id:'2.3b',t:'Comment organises-tu tes études ?',type:'single',opts:['Par grandes disciplines (ex. Mathématiques, avec Analyse et Algèbre comme chapitres)','Par matières précises (ex. Analyse, Algèbre, Algorithmique), que je peux regrouper par discipline'],show:()=>zone('Études')&&P.subjects.length>1,hint:'Les deux se valent, c’est toi qui choisis.'},
 {id:'2.3c',t:'Pour chaque nom de ta liste : matière ou chapitre ?',type:'subjrole',show:()=>zone('Études')&&P.subjects.length>1&&/^Par matières précises/.test(A['2.3b']||''),hint:'Un chapitre est rangé dans une matière.',more:'Une matière a ses propres chapitres. Tu peux aussi donner une discipline à une matière (ex. Analyse et Algèbre dans Mathématiques) : c’est facultatif.'},
@@ -50,7 +50,7 @@ const Q=[
 {id:'2.10h',t:'Chaque soir, que veux-tu qu’on te rappelle ?',type:'multi',optsFn:()=>['Faire mes flashcards',...(minor()||P.wantAI==='non'?[]:['Générer mes fiches avec l’IA']),'Écrire mes fiches moi-même'],min:1,def:['Écrire mes fiches moi-même'],show:()=>zone('Études')&&A['2.10g']==='Un rappel chaque soir',hint:'Tu peux en choisir plusieurs.'},
 {id:'2.10e',off:1,t:'Quels jours te reposes-tu ?',type:'multi',opts:['Lundi','Mardi','Mercredi','Jeudi','Vendredi','Samedi','Dimanche'],min:0,max:6,def:[],show:()=>zone('Études'),hint:'Aucun chapitre ni exercice n’est prévu ces jours-là. Tu peux ne rien choisir.'},
 {id:'2.11',t:'As-tu des projets scolaires (exposé, mémoire, projet de groupe) ?',type:'single',opts:['Oui','Non'],show:()=>zone('Études')},
-{id:'3.1',s:1,t:'Quel est ton objectif principal ?',type:'single',opts:['Réussir mon année','Passer un concours','Passer le bac','Réussir mes partiels','Obtenir une certification','Apprendre pour moi','Trouver un stage ou un emploi']},
+{id:'3.1',s:1,t:'Quel est ton objectif principal ?',type:'single',opts:['Réussir mon année','Passer un concours','Passer le brevet','Passer le bac','Réussir mes partiels','Obtenir une certification','Apprendre pour moi','Trouver un stage ou un emploi']},
 {id:'3.2',s:1,t:'Quels sont tes prochains examens ou contrôles ?',type:'exam',show:()=>examGoal(),hint:'Le travail est réparti jusqu’à cette date. Facultatif.'},
 {id:'3.3',t:'As-tu d’autres échéances scolaires ? (10 maximum)',type:'list',max:10,fields:[['name','Nom',{ph:'Ex. rendu de dossier'}],['type','Type',{sel:['examen','rendu','oral','candidature']}],['date','Date',{type:'date'}],['time','Heure',{type:'time'}]]},
 {id:'3.4',off:1,t:'Quelle est ton ambition ?',type:'single',opts:['Valider','Avoir un bon résultat','Viser le meilleur classement']},
@@ -261,7 +261,9 @@ function build(q,redraw){
     if(oth.length){out.push($h('p',{class:'hint',style:'margin-top:14px'},rel.length?'Tous les autres cursus :':'Choisis ton cursus :'),$h('div',{class:'opts',style:'margin-top:0'},oth.map(pick)))}
     const c=CURSUS.find(x=>x.id===P.cursusId);
     if(c&&c.years.length){out.push($h('p',{class:'hint',style:'margin-top:16px'},'Quelle année ?'),
-      $h('div',{class:'opts',style:'margin-top:0'},c.years.map(y=>chip(y,P.year===y,()=>{P.year=y;A['2.1']=c.label+' · '+y;P.levelId=presetFor(c,y);P.filiereId=null;
+      $h('div',{class:'opts',style:'margin-top:0'},c.years.map(y=>chip(y,P.year===y,()=>{P.year=y;A['2.1']=c.label+' · '+y;P.levelId=presetFor(c,y);P.filiereId=null;dropSrc('preset');
+        /* collège : un seul parcours, matières et chapitres remplis tout de suite */
+        {const L=P.levelId&&PROG[P.levelId];if(L&&L.auto){const x=L.filieres[0];P.filiereId=x.id;A['2.2']=x.label;addSubjects(x.subjects.map(s=>({name:s[0],type:s[1],chapters:s[2].split('|')})),'preset',true)}}
         const sa=santeSubjects(c,y);if(sa){dropSrc('sante');addSubjects(sa.map(x=>({name:x[0],type:x[1],chapters:[]})),'sante')}else dropSrc('sante');
         save();redraw()}))))}
     if(c&&!c.years.length)out.push($h('input',{type:'text',placeholder:'Ton cursus (ex. formation de pilote, concours de la fonction publique…)',value:A['2.1']||'',style:'margin-top:12px',oninput:e=>{A['2.1']=e.target.value;save()}}));
@@ -284,7 +286,7 @@ function build(q,redraw){
     drawDom();
     out.push($h('div',{class:'row',style:'margin-top:12px'},$h('input',{type:'text',placeholder:'Autre domaine (texte libre)',onkeydown:e=>{if(e.key==='Enter'){e.preventDefault();const v=e.target.value.trim();if(v){addSubjects([{name:v,type:'autre',chapters:[]}],'free');e.target.value='';save();redraw()}}}})));
     out.push($h('p',{class:'hint'},'Les matières proposées pour un domaine sont génériques : modifie-les à l’étape suivante. Elles n’ont pas de chapitres (tu les ajoutes, l’IA les propose ou tu colles ta liste).'));
-    {const pt=out.splice(0,3);out.push($h('details',{style:'margin-top:16px'},$h('summary',{class:'hint',style:'cursor:pointer'},'Parcours types (facultatif)'),...pt))}
+    {const pt=out.splice(0,3);out.push($h('details',{style:'margin-top:16px',open:!!L},$h('summary',{class:'hint',style:'cursor:pointer'},'Parcours types (facultatif)'),...pt))}
     return out}
   if(q.type==='subjcol'){
     P.subjects.forEach((s,i)=>{if(!s.col)s.col=window.COLS[i%window.COLS.length];
@@ -320,7 +322,7 @@ function build(q,redraw){
     opts.push('Coller ma liste de chapitres','Commencer vide, j’ajoute moi-même');
     if(A[id]==null)A[id]=hasCat?opts[0]:'Commencer vide, j’ajoute moi-même';
     out.push($h('div',{class:'opts',style:'flex-direction:column'},opts.map(o=>chip(o,A[id]===o,()=>{setA(id,o);redraw()}))));
-    if(A[id]&&A[id].startsWith('Utiliser'))out.push($h('p',{class:'hint'},'Titres indicatifs, à comparer avec ton cours.'+(['seconde','premiere'].includes(P.levelId)?' Les programmes de maths de seconde et de première ont changé à la rentrée 2026 : vérifie-les avec ton professeur.':P.levelId==='terminale'?' Le programme de maths de terminale change à la rentrée 2027.':'')));
+    if(A[id]&&A[id].startsWith('Utiliser'))out.push($h('p',{class:'hint'},'Titres indicatifs, à comparer avec ton cours.'+(window.PROG_NOTE&&PROG_NOTE[P.levelId]?' '+PROG_NOTE[P.levelId]:'')));
     if(A[id]&&A[id].startsWith('Laisser'))out.push($h('p',{class:'hint'},'L’IA proposera les chapitres à la fin, quand tu auras connecté ta clé. Sans clé, tes matières resteront vides.'));
     if(A[id]==='Coller ma liste de chapitres'){out.push($h('p',{class:'hint'},'Une ligne par chapitre. Pour chaque matière, écris son nom suivi de « : » sur une ligne, puis ses chapitres. Ou bien écris « Matière | Chapitre » sur chaque ligne.'),
       $h('textarea',{placeholder:'Maths :\nSuites\nLimites\nPhysique :\nMécanique',oninput:e=>{P.pasted=e.target.value;save()}},P.pasted||''))}

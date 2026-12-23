@@ -2,9 +2,47 @@
    Format : PROG[niveau] = { label, situation, filieres:[{id,label,subjects:[[nom, type, "chap1|chap2|..."]]}] }
    Types de matière : calc (sciences), lang (langue), memo (par cœur), redac (rédaction), code (programmation), autre. */
 (function(){
-const M_SEC='Nombres et calculs|Calcul littéral et équations|Fonctions : généralités|Fonctions affines et du second degré|Vecteurs et géométrie repérée|Statistiques|Probabilités|Algorithmique et programmation';
+const M_SEC='Arithmétique|Nombres réels|Calcul littéral et algèbre|Vecteurs et problèmes de géométrie|Droites du plan|Représentation des fonctions|Variations et extremums|Information chiffrée et statistique descriptive|Croisement de deux variables qualitatives|Probabilités|Ensembles et logique|Algorithmique et programmation|Automatismes';
+const M_PRE='Suites numériques|Second degré|Dérivation|Variations et courbes représentatives|Fonction exponentielle|Trigonométrie|Calcul vectoriel et produit scalaire|Géométrie repérée|Probabilités conditionnelles et indépendance|Variables aléatoires réelles|Algorithmique et programmation|Automatismes';
 const PROG={
-seconde:{label:'Seconde',situation:['lycee'],filieres:[
+sixieme:{label:'Sixième',situation:['lycee'],auto:1,filieres:[
+ {id:'sixieme_gen',label:'Sixième : toutes les matières',subjects:[
+  ['Français','redac','Le monstre, aux limites de l’humain|Récits d’aventures|Récits de création, création poétique|Résister au plus fort : ruses, mensonges et masques|Grammaire et conjugaison|Orthographe et vocabulaire'],
+  ['Mathématiques','calc','Nombres entiers et décimaux|Fractions|Quatre opérations et calcul mental|Longueurs et périmètres|Aires et volumes|Durées et angles|Figures planes|Symétrie axiale|Solides et vision dans l’espace|Données et probabilités|Proportionnalité|Initiation à la pensée informatique'],
+  ['Histoire-géographie','memo','Histoire : la longue histoire de l’humanité et des migrations|Histoire : récits fondateurs et citoyenneté dans la Méditerranée antique|Histoire : l’Empire romain dans le monde antique|Géographie : habiter une métropole|Géographie : habiter un espace de faible densité|Géographie : habiter les littoraux|Géographie : le monde habité'],
+  ['Sciences','memo','Matière, mouvement, énergie et information|Le vivant, sa diversité et ses fonctions|La planète Terre et les êtres vivants dans leur environnement'],
+  ['Anglais','lang','Vocabulaire thématique|Grammaire et conjugaison|Compréhension écrite et orale|Expression écrite et orale']]}]},
+cinquieme:{label:'Cinquième',situation:['lycee'],auto:1,filieres:[
+ {id:'cinquieme_gen',label:'Cinquième : toutes les matières',subjects:[
+  ['Français','redac','Devenir héroïne ou héros : destins romanesques|Le voyage en poésie|Le théâtre qui renverse la société|Des histoires pour plaire et instruire|Grammaire et conjugaison|Orthographe et vocabulaire'],
+  ['Mathématiques','calc','Opérations et priorités|Nombres relatifs|Fractions et nombres rationnels|Puissances|Calcul littéral|Proportionnalité et pourcentages|Statistiques|Probabilités|Symétrie centrale|Triangles et angles|Parallélogrammes|Aires et volumes|Algorithmique et programmation|Automatismes'],
+  ['Histoire-géographie','memo','Histoire : chrétientés et islam, des mondes en contact|Histoire : société, Église et pouvoir dans l’Occident féodal|Histoire : l’Europe et le monde aux XVIe et XVIIe siècles|Géographie : démographie et inégal développement|Géographie : des ressources limitées à gérer|Géographie : prévenir les risques, s’adapter au changement global'],
+  ['SVT','memo','La planète Terre, l’environnement et l’action humaine|Le vivant et son évolution|Le corps humain et la santé'],
+  ['Physique-chimie','calc','Organisation et transformations de la matière|Mouvement et interactions|L’énergie, ses transferts et ses conversions|Des signaux pour observer et communiquer'],
+  ['Technologie','autre','Objets et systèmes : usages et interactions|Objets et systèmes : structure et fonctionnement|Création, conception et innovation'],
+  ['Anglais','lang','Vocabulaire thématique|Grammaire et conjugaison|Compréhension écrite et orale|Expression écrite et orale'],
+  ['Langue vivante 2','lang','Vocabulaire thématique|Grammaire et conjugaison|Compréhension|Expression']]}]},
+quatrieme:{label:'Quatrième',situation:['lycee'],auto:1,filieres:[
+ {id:'quatrieme_gen',label:'Quatrième : toutes les matières',subjects:[
+  ['Français','redac','Dire l’amour|Individu et société : confrontations de valeurs|La fiction pour interroger le réel|Informer, s’informer, déformer|La ville, lieu de tous les possibles|Grammaire et conjugaison|Orthographe et vocabulaire'],
+  ['Mathématiques','calc','Nombres relatifs : produits et quotients|Fractions : opérations|Puissances|Calcul littéral|Équations|Théorème de Pythagore|Théorème de Thalès|Cosinus d’un angle|Translations|Pyramides et cônes|Proportionnalité et pourcentages|Statistiques|Probabilités|Algorithmique et programmation'],
+  ['Histoire-géographie','memo','Histoire : le XVIIIe siècle, expansions, Lumières et révolutions|Histoire : l’Europe et le monde au XIXe siècle|Histoire : société, culture et politique dans la France du XIXe siècle|Géographie : l’urbanisation du monde|Géographie : les mobilités humaines transnationales|Géographie : des espaces transformés par la mondialisation'],
+  ['SVT','memo','La planète Terre, l’environnement et l’action humaine|Le vivant et son évolution|Le corps humain et la santé'],
+  ['Physique-chimie','calc','Organisation et transformations de la matière|Mouvement et interactions|L’énergie, ses transferts et ses conversions|Des signaux pour observer et communiquer'],
+  ['Technologie','autre','Objets et systèmes : usages et interactions|Objets et systèmes : structure et fonctionnement|Création, conception et innovation'],
+  ['Anglais','lang','Vocabulaire thématique|Grammaire et conjugaison|Compréhension écrite et orale|Expression écrite et orale'],
+  ['Langue vivante 2','lang','Vocabulaire thématique|Grammaire et conjugaison|Compréhension|Expression']]}]},
+troisieme:{label:'Troisième',situation:['lycee'],auto:1,filieres:[
+ {id:'troisieme_gen',label:'Troisième : toutes les matières',subjects:[
+  ['Français','redac','Se raconter, se représenter|Dénoncer les travers de la société|Visions poétiques du monde|Agir dans la cité : individu et pouvoir|Progrès et rêves scientifiques|Grammaire et conjugaison|Orthographe et vocabulaire'],
+  ['Mathématiques','calc','Divisibilité et nombres premiers|Puissances et écriture scientifique|Calcul littéral et factorisation|Équations|Notion de fonction|Fonctions linéaires et affines|Théorème de Thalès et réciproque|Trigonométrie|Homothéties et rotations|Géométrie dans l’espace|Grandeurs composées|Statistiques|Probabilités|Algorithmique et programmation'],
+  ['Histoire-géographie','memo','Histoire : l’Europe, théâtre majeur des guerres totales|Histoire : le monde depuis 1945|Histoire : Françaises et Français dans une République repensée|Géographie : dynamiques territoriales de la France|Géographie : aménager le territoire|Géographie : la France et l’Union européenne'],
+  ['SVT','memo','La planète Terre, l’environnement et l’action humaine|Le vivant et son évolution|Le corps humain et la santé'],
+  ['Physique-chimie','calc','Organisation et transformations de la matière|Mouvement et interactions|L’énergie, ses transferts et ses conversions|Des signaux pour observer et communiquer'],
+  ['Technologie','autre','Objets et systèmes : usages et interactions|Objets et systèmes : structure et fonctionnement|Création, conception et innovation'],
+  ['Anglais','lang','Vocabulaire thématique|Grammaire et conjugaison|Compréhension écrite et orale|Expression écrite et orale'],
+  ['Langue vivante 2','lang','Vocabulaire thématique|Grammaire et conjugaison|Compréhension|Expression']]}]},
+seconde:{label:'Seconde',situation:['lycee'],auto:1,filieres:[
  {id:'sec_gen',label:'Seconde générale et technologique',subjects:[
   ['Mathématiques','calc',M_SEC],
   ['Physique-chimie','calc','Constitution de la matière|Description et caractérisation de la matière|Mouvement et interactions|Ondes et signaux|Transformations de la matière'],
@@ -16,14 +54,14 @@ seconde:{label:'Seconde',situation:['lycee'],filieres:[
  {id:'sec_autre',label:'Autre : je choisis mes matières moi-même',subjects:[]}]},
 premiere:{label:'Première',situation:['lycee'],filieres:[
  {id:'pre_mpc',label:'Spécialités Maths, Physique-chimie, SES',subjects:[
-  ['Mathématiques','calc','Second degré|Dérivation|Variations et courbes|Suites numériques|Fonction exponentielle|Fonctions trigonométriques|Probabilités conditionnelles|Variables aléatoires|Produit scalaire|Géométrie repérée'],
+  ['Mathématiques','calc',M_PRE],
   ['Physique-chimie','calc','Constitution et transformations de la matière|Mouvement et interactions|L’énergie : conversions et transferts|Ondes et signaux'],
   ['SES','memo','Le marché concurrentiel|Les marchés imparfaitement concurrentiels|Les défaillances du marché|Le financement des agents économiques|La monnaie et sa création|La socialisation|Les liens sociaux|La déviance|L’opinion publique|Le vote|Assurance et protection sociale|L’organisation des entreprises'],
   ['Français','redac','Le roman et le récit|La poésie|Le théâtre|La littérature d’idées'],
   ['Histoire-géographie','memo','Histoire : l’Europe face aux révolutions|Histoire : la France dans l’Europe des nationalités|Histoire : la IIIe République avant 1914|Histoire : la Première Guerre mondiale|Géographie : la métropolisation|Géographie : les espaces de production|Géographie : les espaces ruraux|Géographie : la Chine'],
   ['Anglais','lang','Vocabulaire thématique|Grammaire|Compréhension|Expression']]},
  {id:'pre_mnsi',label:'Spécialités Maths, NSI, Physique-chimie',subjects:[
-  ['Mathématiques','calc','Second degré|Dérivation|Suites numériques|Fonction exponentielle|Probabilités conditionnelles|Produit scalaire'],
+  ['Mathématiques','calc',M_PRE],
   ['NSI','code','Types de base et représentation des données|Langages et programmation|Algorithmique|Traitement de données en tables|Architecture, systèmes et réseaux|Interactions sur le Web'],
   ['Physique-chimie','calc','Constitution de la matière|Mouvement et interactions|Énergie|Ondes et signaux'],
   ['Français','redac','Le roman et le récit|La poésie|Le théâtre|La littérature d’idées'],
@@ -79,8 +117,12 @@ univ:{label:'Université',situation:['univ'],filieres:[
  {id:'univ_autre',label:'Autre : je choisis mes matières moi-même',subjects:[]}]}
 };
 window.PROG=PROG;
+/* ce que l'élève doit savoir sur la date des programmes (calendrier officiel connu en décembre 2026) */
+window.PROG_NOTE={sixieme:'Maths : programme de 2025.',cinquieme:'Maths et français : nouveaux programmes de la rentrée 2026.',
+ quatrieme:'Les programmes de maths et de français de 4e changent à la rentrée 2027.',troisieme:'Les programmes de maths et de français de 3e changent à la rentrée 2028.',
+ seconde:'Maths : nouveau programme de la rentrée 2026.',premiere:'Maths : nouveau programme de la rentrée 2026.',terminale:'Le programme de maths de terminale change à la rentrée 2027.'};
 /* Niveaux proposés selon la situation (question 1.3) */
 window.LEVELS_BY_SIT={
- lycee:['seconde','premiere','terminale'], prepa:['prepa'], univ:['univ'],
+ lycee:['sixieme','cinquieme','quatrieme','troisieme','seconde','premiere','terminale'], prepa:['prepa'], univ:['univ'],
  ecole:[], alt:[], actif:[], autre:[]};
 })();
