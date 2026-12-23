@@ -41,6 +41,8 @@ Neronal est un espace pour organiser tes études, ta vie perso et pro, qui se pe
 **Étudier**
 - **Études** : matières, chapitres, avancement, planning, ressources (fichiers, liens, exercices) et statistiques.
 - **Révisions espacées** : méthode des J (J1, J3, J7… J90), réglable.
+- **Mes révisions** : une seule file du jour avec les cartes dues, les cours, les exercices et les erreurs à retravailler. Chaque carte revient à sa propre date selon ta note.
+- **QCM** à partir de tes cartes, **annales** notées, **minuteur** de séance et statistiques de mémorisation.
 - **Flashcards** : création, import depuis un fichier texte ou un collage, fiches LaTeX, mode révision, génération avec l'IA (facultatif).
 - Un **parcours type** (lycée, prépa, licence…) pour démarrer avec des matières et des chapitres déjà prêts.
 
