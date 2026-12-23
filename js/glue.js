@@ -535,7 +535,7 @@ window.goalPicker=function(){
   return `<div class="q" style="margin-top:14px"><b>Ce que tu relies à cet objectif</b><p class="mut" style="margin:4px 0 8px">Coche ce qui compte pour cet objectif : une matière entière, des chapitres (leurs fichiers suivent), des tâches, des projets, des échéances, des routines. Pour créer une matière, un chapitre, une tâche ou une routine, ouvre l’objectif puis « Choisir ce qui est relié ».</p>
   <input type="search" placeholder="Chercher une matière, un chapitre, une tâche…" oninput="__gp.filt(this.value)" style="width:100%;padding:9px;box-sizing:border-box">
   <div style="max-height:46vh;overflow:auto;margin-top:6px;padding-right:4px">
-  ${sub.length?head('Matières entières','subj'):''}${sub.map(k=>`<label class="gpi sw" style="display:flex;gap:8px;padding:3px 0"><input type="checkbox" onchange="__gp.subj('${esc(k)}',this.checked)"> <span><b>${esc(SUBJ[k]||k)}</b> <span class="mut">(${bySub[k].length} chapitres)</span></span></label>`).join('')}
+  ${sub.length?head('Matières entières','subj'):''}${sub.map(k=>`<label class="gpi sw" style="display:flex;gap:8px;padding:3px 0"><input type="checkbox" onchange="__gp.subj('${jsa(k)}',this.checked)"> <span><b>${esc(SUBJ[k]||k)}</b> <span class="mut">(${bySub[k].length} chapitres)</span></span></label>`).join('')}
   ${sub.map(k=>`${head('Chapitres · '+esc(SUBJ[k]||k),'ch'+esc(k))}${bySub[k].map(id=>item('ch:'+id,'ch'+k,esc(chCode(id)+' '+chTitle(id)),k)).join('')}`).join('')}
   ${tasks.length?head('Tâches et projets','t'):''}${tasks.map(x=>item('t:'+x.id,'t',esc(x.t||'Sans titre')+(x.date?` <span class="mut">${esc(x.date)}</span>`:''))).join('')}
   ${dls.length?head('Échéances','d'):''}${dls.map(x=>item('d:'+x.id,'d',esc(x.t||'Échéance')+(x.date?` <span class="mut">${esc(x.date)}</span>`:''))).join('')}
@@ -1218,7 +1218,7 @@ function renDlg(id){const d=dlg('<h2 style="margin-top:0">Renommer le chapitre</
   const go=()=>{const n=(i.value||'').trim().slice(0,80);d.close();if(!n||n===chTitle(id))return;mut(()=>{cst(id).t=n;if(CHS[id].custom)CHS[id].t=n},'Chapitre renommé')};
   d.querySelector('#chrnok').onclick=go;i.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();go()}})}
 async function del(id){const t=chTitle(id);if(!await confirmDlg('Supprimer le chapitre « '+t+' » ?','Ses cartes et fichiers ne seront plus visibles. Tu pourras annuler juste après avec Annuler.'))return;
-  mut(()=>{if(CHS[id].custom){S.custom=S.custom.filter(c=>c.id!==id);delete CHS[id];delete S.cs[id]}else cst(id).rm=1},'Chapitre supprimé');if(window.ankiCh===id)ankiCh='';toast('Chapitre supprimé','undo')}
+  mut(()=>{if(CHS[id].custom)forgetChapters([id]);else cst(id).rm=1},'Chapitre supprimé');toast('Chapitre supprimé','undo')}
 function items(id){const done=isDone(id);return [
   {t:'Ouvrir la fiche',fn:()=>openFiche(id)},
   {t:'Renommer',fn:()=>renDlg(id)},
@@ -1642,7 +1642,7 @@ window.__lkNew=function(kind,gid,done){
 (function(){
 const src=id=>{const d=(S.docs||[]).filter(x=>x.ch===id).flatMap(x=>(x.pages||[]).filter(p=>p&&p.md).map(p=>p.md)).join('\n\n');const n=((S.cs||{})[id]||{}).n||'';return (d+(n?'\n\nNotes : '+n:'')).trim()};
 window.ficheRow=function(id){const has=S.ficheTex&&S.ficheTex[id],lab=esc(chCode(id)+' '+chTitle(id));
-  return `<div class="row" style="gap:6px;align-items:center;flex-wrap:wrap"><div class="grow" style="min-width:0">${line(S.fiche?.[id],`ficheTick('${esc(id)}',this.checked)`,lab)}</div>${has?`<button type="button" class="btn sm" data-a="fichesee" data-id="${esc(id)}">Voir la fiche</button>`:''}${aiVisible()?`<button type="button" class="btn sm" data-a="fichegen" data-id="${esc(id)}">${has?'Refaire':'Rédiger avec l’IA'}</button>`:''}</div>`};
+  return `<div class="row" style="gap:6px;align-items:center;flex-wrap:wrap"><div class="grow" style="min-width:0">${line(S.fiche?.[id],`ficheTick('${jsa(id)}',this.checked)`,lab)}</div>${has?`<button type="button" class="btn sm" data-a="fichesee" data-id="${esc(id)}">Voir la fiche</button>`:''}${aiVisible()?`<button type="button" class="btn sm" data-a="fichegen" data-id="${esc(id)}">${has?'Refaire':'Rédiger avec l’IA'}</button>`:''}</div>`};
 ACT.fichegen=async function(el){const id=el.dataset.id;
   if(!(window.aiAvailable&&aiAvailable())){if(await confirmDlg('Connecter l’IA ?','Pour rédiger une fiche, l’IA a besoin d’une clé Gemini gratuite. Tu peux la coller dans Paramètres.','Aller dans Paramètres'))__setView('set');return}
   const t=src(id);
@@ -1664,7 +1664,7 @@ ACT.fichesee=function(el){const id=el.dataset.id,f=(S.ficheTex||{})[id];if(!f)re
 const TODO={fc:'faire tes flashcards',ia:'générer tes fiches avec l’IA',ecrire:'écrire tes fiches'};
 const todoOf=()=>{const a=(S.set.fichesTodo||[]).filter(k=>TODO[k]&&(k!=='ia'||aiVisible()));return a.length?a:['ecrire']};
 window.ficheSoirRow=function(d){const a=todoOf(),txt=a.map(k=>TODO[k]),lab='Ce soir : '+(txt.length>1?txt.slice(0,-1).join(', ')+' et '+txt[txt.length-1]:txt[0]);
-  return `<div class="row" style="gap:6px;align-items:center;flex-wrap:wrap"><div class="grow" style="min-width:0">${line(S.ficheSoir?.[d],`ficheSoirTick('${esc(d)}',this.checked)`,esc(lab))}</div>${a.includes('fc')?`<button type="button" class="btn sm" data-a="fichefc">Ouvrir les flashcards</button>`:''}</div>`};
+  return `<div class="row" style="gap:6px;align-items:center;flex-wrap:wrap"><div class="grow" style="min-width:0">${line(S.ficheSoir?.[d],`ficheSoirTick('${jsa(d)}',this.checked)`,esc(lab))}</div>${a.includes('fc')?`<button type="button" class="btn sm" data-a="fichefc">Ouvrir les flashcards</button>`:''}</div>`};
 window.ficheSoirTick=(d,on)=>mut(()=>{(S.ficheSoir??={})[d]=on},'Fiches du soir');
 ACT.fichefc=()=>__setView('anki');
 /* réglage dans Paramètres */
@@ -1709,7 +1709,7 @@ window.__applyProfileEdit=async function(oldP,newP){
       const had=new Set(x0?chOfT(T0,x0.k).map(c=>low(c.t)):[]);
       for(const c of chOfT(T1,x1.k)){if(have.has(low(c.t))||had.has(low(c.t)))continue;
         const id='C'+uid();const ch={id,s:SK2G[cur.k]||cur.k,n:0,t:c.t,o:'',th:'',res:[],custom:1,ord:9999+S.custom.length};S.custom.push(ch);CHS[id]=ch;cst(id).s=cur.k;const d=T1.cs&&T1.cs[c.id]&&T1.cs[c.id].d;if(d)cst(id).d=d;have.add(low(c.t));log.push('chapitre')}}
-    if(delOk)for(const n of removed){const x=inS(n);if(!x)continue;for(const id of allIds().filter(id=>chSubjKey(id)===x.k)){const i=S.custom.findIndex(c=>c.id===id);if(i>=0)S.custom.splice(i,1);delete CHS[id];delete S.cs[id]}S.subjects=S.subjects.filter(y=>y!==x);log.push('suppression')}
+    if(delOk)for(const n of removed){const x=inS(n);if(!x)continue;forgetChapters(allIds().filter(id=>chSubjKey(id)===x.k));S.subjects=S.subjects.filter(y=>y!==x);log.push('suppression')}
     syncSubjects();
     /* objectif principal renommé, nouveaux objectifs, nouvelles routines */
     const g0=(T0.goals||[])[0],g1=(T1.goals||[])[0];

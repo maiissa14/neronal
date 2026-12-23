@@ -39,7 +39,7 @@
 .ytp{width:56px;height:56px;border-radius:50%;background:#e5484d;color:#fff;display:grid;place-items:center;font-size:20px;padding-left:3px}
 .fl{display:flex;flex-direction:column;gap:4px;padding:14px;min-height:90px;color:var(--fg);text-decoration:none;overflow-wrap:anywhere}
 </style></head><body>
-<script>window.APP_V='20261217010500';(function(){function chk1(){try{fetch('version.json?'+Date.now(),{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){if(j&&j.v&&j.v!==window.APP_V&&!sessionStorage.getItem('app_reload_'+j.v)){sessionStorage.setItem('app_reload_'+j.v,'1');location.replace(location.pathname+'?v='+j.v)}}).catch(function(){})}catch(e){}};chk1();addEventListener('pageshow',function(e){if(e.persisted)chk1()});document.addEventListener('visibilitychange',function(){if(!document.hidden)chk1()})})()</script><title>Neuronly</title><meta name="description" content="Neuronly : organise tes études, ta vie perso et pro (calendrier, cours, flashcards, objectifs, routines). Gratuit, tes données restent sur ton appareil."><meta property="og:type" content="website"><meta property="og:title" content="Neuronly, organise tes études, ta vie perso et pro"><meta property="og:description" content="Calendrier, cours, flashcards, objectifs, routines : tout au même endroit, gratuit, et tes données restent sur ton appareil."><meta property="og:url" content="https://maiissa14.github.io/Neuronly/"><meta property="og:image" content="https://maiissa14.github.io/Neuronly/apercu/apercu-social.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image"><meta name="copyright" content="© 2026 Maïssa Oufkir. Tous droits réservés.">
+<script>window.APP_V='20261223180000';(function(){function chk1(){try{fetch('version.json?'+Date.now(),{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){if(j&&j.v&&j.v!==window.APP_V&&!sessionStorage.getItem('app_reload_'+j.v)){sessionStorage.setItem('app_reload_'+j.v,'1');location.replace(location.pathname+'?v='+j.v)}}).catch(function(){})}catch(e){}};chk1();addEventListener('pageshow',function(e){if(e.persisted)chk1()});document.addEventListener('visibilitychange',function(){if(!document.hidden)chk1()})})()</script><title>Neuronly</title><meta name="description" content="Neuronly : organise tes études, ta vie perso et pro (calendrier, cours, flashcards, objectifs, routines). Gratuit, tes données restent sur ton appareil."><meta property="og:type" content="website"><meta property="og:title" content="Neuronly, organise tes études, ta vie perso et pro"><meta property="og:description" content="Calendrier, cours, flashcards, objectifs, routines : tout au même endroit, gratuit, et tes données restent sur ton appareil."><meta property="og:url" content="https://maiissa14.github.io/Neuronly/"><meta property="og:image" content="https://maiissa14.github.io/Neuronly/apercu/apercu-social.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image"><meta name="copyright" content="© 2026 Maïssa Oufkir. Tous droits réservés.">
 <meta name="description" content="Application gratuite d'organisation des révisions : calendrier, planning, flashcards, objectifs, routines. Les données restent dans ton navigateur, sans compte.">
 <style>
 /* Cahier de révisions: neutral surfaces, one accent (user setting), colour reserved for subjects */
@@ -218,19 +218,45 @@ h1,h2{letter-spacing:-.022em;font-weight:700}
 @media(max-width:640px){.side{margin:6px;height:auto;border-radius:24px}}
 @media(prefers-reduced-transparency:reduce){.side,.card,.modal,.pj,.cont,.stat,.tabs{background:var(--bg2)!important}}
 </style>
-<script src="js/icones.js?v=20261216174626"></script>
-<script src="js/shim.js?v=20261216174626"></script>
-<script src="js/programmes.js?v=20261216174626"></script>
-<script src="js/domaines.js?v=20261216174626"></script>
-<script src="js/generate.js?v=20261216174626"></script>
-<script src="js/onboarding.js?v=20261216174626"></script>
-<script src="js/config.js?v=20261216174626"></script>
-<script src="js/gdrive.js?v=20261216174626"></script>
+<script src="js/icones.js?v=20261223180000"></script>
+<script src="js/shim.js?v=20261223180000"></script>
+<script src="js/programmes.js?v=20261223180000"></script>
+<script src="js/domaines.js?v=20261223180000"></script>
+<script src="js/generate.js?v=20261223180000"></script>
+<script src="js/onboarding.js?v=20261223180000"></script>
+<script src="js/config.js?v=20261223180000"></script>
+<script src="js/gdrive.js?v=20261223180000"></script>
 <script>
 'use strict';
 /* ===== Utils ===== */
 const $=(s,r=document)=>r.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+/* chaîne placée entre apostrophes dans un onclick/onchange : le navigateur décode &#39; avant d'exécuter, il faut aussi échapper pour JavaScript */
+const jsa=s=>esc(String(s??'').replace(/\\/g,'\\\\').replace(/'/g,"\\'").replace(/[\r\n\u2028\u2029]+/g,' '));
+/* Nettoyage de l'état (saisie, import, Drive, IA) : aucun libellé ne peut ouvrir une balise ni sortir d'un attribut.
+   Les textes libres (cartes, notes, cours convertis, messages) restent intacts : ils sont échappés à l'affichage. */
+const RAW_KEYS=new Set(['q','a','md','tex','desc','notes','resources','cond','txt','scripts']);
+const ID_KEYS=new Set(['id','k','s','cid','rid','eid','sk','ei','goal','edt','goals','subjects','colors','cs','cards']);
+const QUOTE_KEYS=new Set(['set','subjects','col','color','accent','colors','cat','sjn','group','name']);
+const URL_KEYS=new Set(['u','img','mdUrl','link']);
+function cleanStr(v,key,isId,q){
+  let r=v.replace(/<(?=[a-zA-Z\/!?]|$)/g,'‹');
+  if(q||isId)r=r.replace(/"/g,'”');
+  if(isId)r=r.replace(/['\\`]/g,'');
+  if(URL_KEYS.has(key)&&/^(javascript|data|vbscript):/i.test(r.replace(/[\u0000-\u0020]/g,'')))r='';
+  return r}
+function cleanState(o,key='',path='',q=false){
+  if(!o||typeof o!=='object')return o;
+  const arr=Array.isArray(o);
+  for(const k of Object.keys(o)){
+    const name=arr?key:k;let v=o[k];
+    const raw=!arr&&(RAW_KEYS.has(k)||(k==='t'&&/^(chat|mem|instr)\./.test(path))||(k==='n'&&/^cs\./.test(path)));
+    const quote=q||QUOTE_KEYS.has(name);
+    if(!raw){
+      if(typeof v==='string'){const c=cleanStr(v,name,ID_KEYS.has(name)&&!(name==='subjects'||name==='colors'),quote);if(c!==v)o[k]=v=c}
+      else cleanState(v,name,path+k+'.',quote)}
+    if(!arr){const nk=cleanStr(k,'',key==='cs'||key==='cards'||key==='colors',false);if(nk!==k){o[nk]=o[k];delete o[k]}}}
+  return o}
 const uid=()=>Math.random().toString(36).slice(2,9)+Date.now().toString(36).slice(-3);
 const pad=n=>String(n).padStart(2,'0');
 const iso=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
@@ -295,19 +321,36 @@ function freshState(){
    routines:[],errors:[],annales:[],moodle:[],objectives:[],eco:[],remDone:{},pauses:[],mem:[],instr:[],chat:[],hist:[],planInit:true,lastSnap:0};
   return window.PERSONALIZE?window.PERSONALIZE(__s,window.getProfile()):__s;
 }
+/* copie exacte de ce que cet onglet a lu ou écrit en dernier : si le stockage diffère, un autre onglet (ou une restauration) a écrit */
+let lastRaw=null;
 function load(mem){
-  let raw=mem||null;try{raw=raw||localStorage.getItem(LS)}catch(e){}
+  let raw=mem||null;try{lastRaw=localStorage.getItem(LS);raw=raw||lastRaw}catch(e){}
   if(raw){try{S=JSON.parse(raw)}catch(e){S=null}}
   if(!S)S=freshState();
   S.set=Object.assign({},DEFAULT_SET,S.set);S.set.colors=Object.assign({},DEFAULT_SET.colors,S.set.colors);
   for(const k of ['sessions','tasks','events','custom','deadlines','goals','routines','errors','annales','moodle','objectives','eco','pauses','mem','instr','chat','hist'])if(!S[k])S[k]=[];
   for(const k of ['cs','res','revdone','remDone'])if(!S[k])S[k]={};
+  cleanState(S);
 }
+/* reprend ce qu'un autre onglet a enregistré, avant d'écrire par-dessus */
+function adoptOtherTab(){
+  let raw;try{raw=localStorage.getItem(LS)}catch(e){return false}
+  if(raw===lastRaw)return false;
+  if(raw===null){location.reload();return true}/* données effacées ailleurs */
+  let o;try{o=JSON.parse(raw)}catch(e){return false}
+  lastRaw=raw;S=o;UNDO=[];REDO=[];load0();return true}
+function syncTabs(){
+  if(!S||!adoptOtherTab())return;
+  if(rv){rv.order=null;fcDraw()}
+  const open=[...document.querySelectorAll('dialog[open]')];/* ces fenêtres visent les anciennes données */
+  if(open.length){open.forEach(d=>d.closeNow?d.closeNow():d.close());toast('Mis à jour depuis un autre onglet')}
+  if(!modal&&!(document.activeElement&&document.activeElement.matches('input,textarea,select')))render()}
 let saveT=null;
 let synced=false;
 function persist(){
   S.savedAt=Date.now();
-  try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){setStat('Stockage du navigateur plein ou bloqué : exporte une sauvegarde.')}
+  cleanState(S);
+  try{const json=JSON.stringify(S);localStorage.setItem(LS,json);lastRaw=json}catch(e){setStat('Stockage du navigateur plein ou bloqué : exporte une sauvegarde.')}
   clearTimeout(saveT);saveT=setTimeout(()=>{if(synced)mirror()},600);
   const now=Date.now();
   if(now-(S.lastSnap||0)>6*3600e3){S.lastSnap=now;snapshot()}
@@ -327,16 +370,18 @@ function snaps(){try{return JSON.parse(localStorage.getItem(LS+'_snaps')||'[]').
 function setStat(t){const e=$('#stat');if(e)e.textContent=t}
 /* mutation with undo */
 function mut(fn,label){
+  if(adoptOtherTab()){render();toast('Modifié dans un autre onglet : refais ta dernière action');return}
   UNDO.push(JSON.stringify(S));if(UNDO.length>40)UNDO.shift();REDO=[];
   fn();
   if(label){S.hist.push({ts:Date.now(),t:label});if(S.hist.length>400)S.hist.splice(0,100)}
   persist();render();
 }
 function undo(){
+  if(adoptOtherTab()){render();toast('Modifié dans un autre onglet : rien n’a été annulé');return}
   if(!UNDO.length){toast('Rien à annuler');return}
-  REDO.push(JSON.stringify(S));S=JSON.parse(UNDO.pop());persist();render();toast('Action annulée')
+  REDO.push(JSON.stringify(S));S=JSON.parse(UNDO.pop());buildChapters();persist();render();toast('Action annulée')
 }
-function redo(){if(!REDO.length)return;UNDO.push(JSON.stringify(S));S=JSON.parse(REDO.pop());persist();render()}
+function redo(){if(adoptOtherTab()){render();return}if(!REDO.length)return;UNDO.push(JSON.stringify(S));S=JSON.parse(REDO.pop());buildChapters();persist();render()}
 let toastT=null;
 function toast(t,undoBtn){
   let e=$('#toast');if(!e){e=document.createElement('div');e.id='toast';e.className='toast';document.body.appendChild(e)}
@@ -370,10 +415,25 @@ function buildChapters(){
   for(const c of DATA.chapters)CHS[c.id]=c;
   for(const c of S.custom)CHS[c.id]=c;
 }
+/* après une suppression (ou sur des données déjà abîmées) : plus rien ne doit viser un chapitre qui n'existe plus.
+   Le travail fait reste dans l'historique, les séances seulement prévues disparaissent. */
+function dropDangling(names={}){
+  const gone=id=>!!id&&!CHS[id];
+  S.sessions=S.sessions.filter(s=>!gone(s.cid)||s.done);
+  for(const s of S.sessions)if(gone(s.cid)){s.note='Chapitre supprimé'+(names[s.cid]?' : '+names[s.cid]:'');s.cid=''}
+  for(const L of [S.errors,S.tasks,S.events])for(const x of L)if(gone(x.cid))x.cid='';
+  for(const d of S.docs||[])if(gone(d.ch))d.ch='';
+  if(gone(ankiCh))ankiCh='';
+  if(rv&&gone(rv.cid)){rv=null;fcDraw()}}
+/* supprime les chapitres créés par la personne ; à appeler dans mut() */
+function forgetChapters(ids){
+  const names={};
+  for(const id of ids){if(!CHS[id])continue;names[id]=chTitle(id);S.custom=S.custom.filter(c=>c.id!==id);delete CHS[id];delete S.cs[id]}
+  dropDangling(names)}
 const cst=id=>S.cs[id]||(S.cs[id]={});
-const chTitle=id=>(S.cs[id]&&S.cs[id].t)||CHS[id].t;
-const chTheme=id=>(S.cs[id]&&S.cs[id].th!=null)?S.cs[id].th:CHS[id].th;
-const chSubjKey=id=>{const c=CHS[id];const o=S.cs[id]&&S.cs[id].s;if(o)return o;if(c.s==='pc')return c.sub==='chimie'?'chimie':'physique';return c.s};
+const chTitle=id=>(S.cs[id]&&S.cs[id].t)||(CHS[id]?CHS[id].t:'Chapitre supprimé');
+const chTheme=id=>(S.cs[id]&&S.cs[id].th!=null)?S.cs[id].th:(CHS[id]||{}).th;
+const chSubjKey=id=>{const c=CHS[id];if(!c)return'';const o=S.cs[id]&&S.cs[id].s;if(o)return o;if(c.s==='pc')return c.sub==='chimie'?'chimie':'physique';return c.s};
 const SK2G={};
 const colOf=k=>S.set.colors[k]||'#888';
 const chCol=id=>colOf(chSubjKey(id));
@@ -382,7 +442,7 @@ const SUBJ6=[];
 const xSubj=()=>((typeof S!=='undefined'&&S&&S.subjects)||[]).map(x=>[x.k,x.name]);
 const subjList=()=>SUBJ6.concat(xSubj().map(x=>x[0]));
 function syncSubjects(){for(const k in SUBJ)delete SUBJ[k];SUBJ_ORDER.length=0;FOL.length=0;EXS.length=0;for(const x of(S.subjects||[])){EXS.push(x.k);SUBJ[x.k]=x.name;SK2G[x.k]=x.k;SHORT[x.k]=x.name.slice(0,2);if(!S.set.colors[x.k])S.set.colors[x.k]=x.col||'#5e8bff';const f=FOL.find(q=>q[0]===x.k);if(f)f[1]=x.name;else FOL.push([x.k,x.name]);if(!SUBJ_ORDER.includes(x.k))SUBJ_ORDER.push(x.k)}}
-const chCode=id=>{const c=CHS[id];if(c.custom)return c.code||'+';return(c.s==='pc'?'Ph':c.s==='maths'?'M':c.s==='si'?'SI':'I')+(c.extra?'+':c.n)};
+const chCode=id=>{const c=CHS[id];if(!c)return'?';if(c.custom)return c.code||'+';return(c.s==='pc'?'Ph':c.s==='maths'?'M':c.s==='si'?'SI':'I')+(c.extra?'+':c.n)};
 const isRemoved=id=>S.cs[id]&&S.cs[id].rm;
 const allIds=()=>Object.keys(CHS).filter(id=>!isRemoved(id));
 const stMan=(id,k)=>!!(S.cs[id]&&S.cs[id].st&&S.cs[id].st[k]);
@@ -400,7 +460,7 @@ function goalsOf(id){
 const methodOf=id=>{const m=(S.cs[id]&&S.cs[id].meth)||S.set.method;return S.set.methods.find(x=>x.id===m)||S.set.methods[0]};
 /* resources */
 function resList(id){
-  const c=CHS[id];const out=[];
+  const c=CHS[id];const out=[];if(!c)return out;
   (c.res||[]).forEach((g,gi)=>g[2].forEach((l,k)=>out.push({rid:id+'|'+gi+'|'+k,g:g[0],t:g[1],l,gi,k})));
   const x=S.cs[id];if(x&&x.xr)x.xr.forEach(r=>out.push({rid:id+'|x|'+r.id,g:r.g||'Ajout perso',t:r.t||'exos',l:r.l,x:1,r}));
   return out;
@@ -595,7 +655,7 @@ function progCard(pr){const ids=allIds(),K=subjList().map(k=>{const l=ids.filter
  return `<div class="card c5"><h2>Progression</h2><div><b>${pr.done}</b> / ${pr.n} chapitres terminés</div><div style="display:flex;height:14px;border-radius:9px;overflow:hidden;background:#8883;margin:10px 0">${K.map(x=>`<i style="width:${pr.n?x.d/pr.n*100:0}%;background:${colOf(x.k)}"></i>`).join('')}</div>${K.map(x=>`<div style="margin-top:8px"><div class="row sm"><span class="dot" style="background:${colOf(x.k)}"></span><span class="grow">${SUBJ[x.k]}</span><span class="mut">${x.d}/${x.n}</span></div>${bar(x.n?x.d/x.n*100:0,colOf(x.k))}</div>`).join('')}</div>`}
 function allJ(){const a=[];for(const id of allIds())for(const x of reviewsOf(id))a.push({id,...x});return a.concat(S.set.jExo===false?[]:exJ()).map(x=>({...x,due:!x.done&&S.jmove?.[x.key]||x.due})).sort((x,y)=>x.due<y.due?-1:1)}
 function jRow(x){const ex=x.key.startsWith('x|'),col=chCol(x.id),t=TODAY();
- return `<div class="li ${x.done?'done':''}" style="border-left:4px solid ${col};padding-left:10px"><span style="font-size:20px">${ex?'✏️':'📘'}</span><span class="tt"><b style="color:${col}">J${x.d} · ${SUBJ[chSubjKey(x.id)]||''}</b><br>${esc(x.txt||chCode(x.id)+' '+chTitle(x.id))} <span class="tag">${x.done?'fait le '+fmt(x.done):'prévu '+fmt(x.due)}</span></span><input type="checkbox" style="width:24px;height:24px" ${x.done?'checked':''} onchange="jTick('${esc(x.key)}',this.checked)" aria-label="Fait"></div>`}
+ return `<div class="li ${x.done?'done':''}" style="border-left:4px solid ${col};padding-left:10px"><span style="font-size:20px">${ex?'✏️':'📘'}</span><span class="tt"><b style="color:${col}">J${x.d} · ${SUBJ[chSubjKey(x.id)]||''}</b><br>${esc(x.txt||chCode(x.id)+' '+chTitle(x.id))} <span class="tag">${x.done?'fait le '+fmt(x.done):'prévu '+fmt(x.due)}</span></span><input type="checkbox" style="width:24px;height:24px" ${x.done?'checked':''} onchange="jTick('${jsa(x.key)}',this.checked)" aria-label="Fait"></div>`}
 function dashCheck(i,t){
   if(i.k==='ch')return chk(i.done,'togc',i.id);
   if(i.k==='task')return chk(i.done,'tgtask',i.id+'|'+t);
@@ -629,7 +689,7 @@ function addSlotTask(b,d){const c=b.previousElementSibling,t=c.previousElementSi
 function slotDay(d){const H0=Math.min(S.set.startHour,7),sl=(S.slots&&S.slots[d])||{},all=slotItems(d);
  const grip=k=>`data-slotdrag="${esc(k)}" data-d="${d}" style="touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none;padding:4px 10px"`;
  return `<div class="dayflex"><div class="dayg"><div style="display:flex;gap:6px"><div>${Array.from({length:24-H0},(_,i)=>`<div style="height:${HP}px;font-size:12px;width:34px">${H0+i}h</div>`).join('')}</div>
- <div id="slotgrid" data-h0="${H0}" style="position:relative;flex:1;height:${(24-H0)*HP}px;background:repeating-linear-gradient(#8884 0 1px,transparent 1px ${HP}px)">${colBlocks(d,1)}${Object.keys(sl).map(k=>{const s=sl[k],x=all.find(y=>y.k===k)||{n:'Fait ou déplacé',c:'#888'};return `<div style="position:absolute;left:4px;right:4px;top:${(s.st-H0*60)/60*HP}px;height:${s.dur/60*HP}px;border-radius:10px;border-left:5px solid ${x.c};background:var(--bg3);overflow:hidden;z-index:3"><div ${grip(k)}>⠿ <b>${mt(s.st)}–${mt(s.st+s.dur)}</b> ${esc(x.n)}</div><button class="btn sm" style="position:absolute;right:4px;top:2px" onclick="slotDel('${d}','${esc(k)}')" aria-label="Retirer">×</button><div data-slotsize="${esc(k)}" data-d="${d}" style="position:absolute;bottom:0;left:0;right:0;height:18px;touch-action:none;cursor:ns-resize;text-align:center;line-height:16px;background:#8883">═</div></div>`}).join('')}</div></div></div><div class="card daylist"><h3>À répartir : glisse ⠿ sur une heure</h3>${all.filter(x=>!sl[x.k]).map(x=>`<div style="display:flex;gap:6px;align-items:center;border-left:4px solid ${x.c};margin:4px 0"><span ${grip(x.k)}>⠿</span>${esc(x.n)}</div>`).join('')}</div></div>`}
+ <div id="slotgrid" data-h0="${H0}" style="position:relative;flex:1;height:${(24-H0)*HP}px;background:repeating-linear-gradient(#8884 0 1px,transparent 1px ${HP}px)">${colBlocks(d,1)}${Object.keys(sl).map(k=>{const s=sl[k],x=all.find(y=>y.k===k)||{n:'Fait ou déplacé',c:'#888'};return `<div style="position:absolute;left:4px;right:4px;top:${(s.st-H0*60)/60*HP}px;height:${s.dur/60*HP}px;border-radius:10px;border-left:5px solid ${x.c};background:var(--bg3);overflow:hidden;z-index:3"><div ${grip(k)}>⠿ <b>${mt(s.st)}–${mt(s.st+s.dur)}</b> ${esc(x.n)}</div><button class="btn sm" style="position:absolute;right:4px;top:2px" onclick="slotDel('${d}','${jsa(k)}')" aria-label="Retirer">×</button><div data-slotsize="${esc(k)}" data-d="${d}" style="position:absolute;bottom:0;left:0;right:0;height:18px;touch-action:none;cursor:ns-resize;text-align:center;line-height:16px;background:#8883">═</div></div>`}).join('')}</div></div></div><div class="card daylist"><h3>À répartir : glisse ⠿ sur une heure</h3>${all.filter(x=>!sl[x.k]).map(x=>`<div style="display:flex;gap:6px;align-items:center;border-left:4px solid ${x.c};margin:4px 0"><span ${grip(x.k)}>⠿</span>${esc(x.n)}</div>`).join('')}</div></div>`}
 function slotDel(d,id){mut(()=>{delete S.slots[d][id]},'Horaire retiré')}
 /* glisser un bloc du planning du jour (souris, doigt, stylet) : le doigt est suivi même si la page défile, et la page défile toute seule près des bords */
 function slotScroller(el){for(let e=el.parentElement;e&&e!==document.body;e=e.parentElement){const o=getComputedStyle(e).overflowY;if((o==='auto'||o==='scroll')&&e.scrollHeight>e.clientHeight+2)return e}return null}
@@ -805,8 +865,8 @@ function tile(col,title,sub,fn){return `<button class="card" style="text-align:l
 let exCh='';
 function exOpen(id){exCh=id;render()}
 const grid=a=>`<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px">${a.join('')}</div>`;
-const files=k=>`${(S.files?.[k]||[]).map((f,i)=>`<div class="row"><a href="${esc(f.u)}" target="_blank" rel="noopener">📄 ${esc(f.n)}</a> <button class="btn sm" onclick="fileDel('${esc(k)}',${i})" aria-label="Retirer">×</button></div>`).join('')}`;
-const upl=(k,label)=>`<label class="btn" style="display:inline-block;margin:4px 0">${label}<input type="file" accept=".pdf,image/*,.txt,.md" hidden onchange="fileAdd('${esc(k)}',this.files[0])"></label>`;
+const files=k=>`${(S.files?.[k]||[]).map((f,i)=>`<div class="row"><a href="${esc(f.u)}" target="_blank" rel="noopener">📄 ${esc(f.n)}</a> <button class="btn sm" onclick="fileDel('${jsa(k)}',${i})" aria-label="Retirer">×</button></div>`).join('')}`;
+const upl=(k,label)=>`<label class="btn" style="display:inline-block;margin:4px 0">${label}<input type="file" accept=".pdf,image/*,.txt,.md" hidden onchange="fileAdd('${jsa(k)}',this.files[0])"></label>`;
 function addFile(k,f){mut(()=>{((S.files??={})[k]??=[]).push(f)},'Fichier ajouté')}
 async function fileAdd(k,f){if(!f)return;try{const a=await window.appSvc.use('assets');const u=await a.upload(f);addFile(k,{n:f.name,u:u.url})}catch(e){toast('Import impossible : '+(e.message||e.code))}}
 function fileDel(k,i){mut(()=>{S.files[k].splice(i,1)},'Fichier retiré')}
@@ -815,21 +875,22 @@ const ecoForm=(d,pre)=>`<p style="margin:8px 0;display:flex;gap:6px;flex-wrap:wr
 function addEco(b,d){const sl=b.previousElementSibling,sk=sl.value,t=sl.previousElementSibling.value.trim();if(!t)return;const id='C'+uid();mut(()=>{const c={id,s:SK2G[sk],n:0,t,o:'',th:'',res:[],custom:1,ord:9999+S.custom.length};S.custom.push(c);CHS[id]=c;cst(id).s=sk;if(d)cst(id).d=d},'Nouveau chapitre')}
 function dirAdd(b){const L=(S.folders&&S.folders[exSub])||[];const n=b.previousElementSibling.value.trim()||('Dossier '+(L.length+1));mut(()=>{((S.folders??={})[exSub]??=[]).push({id:'D:'+Date.now(),n})},'Nouveau dossier')}
 function cardDel(id,i){mut(()=>{S.cards[id].splice(i,1)},'Flashcard retirée')}
-const cardsBox=id=>{const l=S.cards?.[id]||[],k='c'+id;return `<details class="acc card" data-acc="${esc(k)}" ${accOpen.has(k)?'open':''}><summary>🃏 Flashcards (${l.length})</summary>${l.map((c,i)=>`<details style="padding:8px 0;border-bottom:1px solid #8884"><summary>${esc(c.q)}</summary><p>${esc(c.a)}</p><button class="btn sm" onclick="cardDel('${esc(id)}',${i})">Retirer</button></details>`).join('')||'<div class="mut">Aucune carte.</div>'}<p><button class="btn pri" onclick="review('${esc(id)}')">Réviser</button> <button class="btn" onclick="ankiGo('${esc(id)}')">Créer des flashcards</button></p></details>`};
+const cardsBox=id=>{const l=S.cards?.[id]||[],k='c'+id;return `<details class="acc card" data-acc="${esc(k)}" ${accOpen.has(k)?'open':''}><summary>🃏 Flashcards (${l.length})</summary>${l.map((c,i)=>`<details style="padding:8px 0;border-bottom:1px solid #8884"><summary>${esc(c.q)}</summary><p>${esc(c.a)}</p><button class="btn sm" onclick="cardDel('${jsa(id)}',${i})">Retirer</button></details>`).join('')||'<div class="mut">Aucune carte.</div>'}<p><button class="btn pri" onclick="review('${jsa(id)}')">Réviser</button> <button class="btn" onclick="ankiGo('${jsa(id)}')">Créer des flashcards</button></p></details>`};
 function exFold(){const ids=allIds();
  if(!exSub){const q=exQ.toLowerCase(),box=`${chList()}<input placeholder="Rechercher un cours ou un chapitre" value="${esc(exQ)}" style="width:100%;padding:11px;margin-bottom:12px" onchange="exQ=this.value;render()">`;
-  if(q)return box+grid(ids.filter(id=>(chCode(id)+' '+chTitle(id)).toLowerCase().includes(q)).slice(0,60).map(id=>tile(colOf(chSubjKey(id)),(CHS[id].custom?'':chCode(id)+' ')+chTitle(id),SUBJ[chSubjKey(id)],`exQ='';exSub='${chSubjKey(id)}';exOpen('${esc(id)}')`)));
+  if(q)return box+grid(ids.filter(id=>(chCode(id)+' '+chTitle(id)).toLowerCase().includes(q)).slice(0,60).map(id=>tile(colOf(chSubjKey(id)),(CHS[id].custom?'':chCode(id)+' ')+chTitle(id),SUBJ[chSubjKey(id)],`exQ='';exSub='${chSubjKey(id)}';exOpen('${jsa(id)}')`)));
   return box+grid(FOL.map(([k,n])=>tile(colOf(k),n,ids.filter(id=>chSubjKey(id)===k).length+' chapitres',`exCh='';exSel('${k}')`)))}
+ if(!FOL.some(f=>f[0]===exSub)){exSub='';return exFold()}
  const name=FOL.find(f=>f[0]===exSub)[1],dirs=(S.folders||{})[exSub]||[],dir=dirs.find(x=>x.id===exCh),back=`<p><button class="btn" onclick="exOpen('')">‹ ${name}</button></p>`;
  if(dir)return back+`<h2>${esc(dir.n)}</h2><div class="card">${media(dir.id)||'<div class="mut">Dossier vide.</div>'}${addM(dir.id,'+ Cours, fichier, photo ou vidéo')}</div>`;
- if(!CHS[exCh]||chSubjKey(exCh)!==exSub)return `<p><button class="btn" onclick="exSel('')">‹ Dossiers</button></p><h2>${name}</h2><p><input placeholder="Nom du nouveau dossier" style="padding:9px"> <button class="btn pri" onclick="dirAdd(this)">+ Dossier</button></p>${ecoForm('',exSub)}`+grid([...dirs.map(x=>tile(colOf(exSub),x.n,(S.files?.[x.id]||[]).length+' fichier(s)',`exOpen('${x.id}')`)),...ids.filter(id=>chSubjKey(id)===exSub).map(id=>{const l=resList(id);return tile(colOf(exSub),(CHS[id].custom?'':chCode(id)+' ')+chTitle(id),l.filter(exDone).length+' / '+l.length+' faits',`exOpen('${esc(id)}')`)})])+(exSub==='eco'&&(S.ecoRes||[]).length?`<div class="card">${S.ecoRes.map((x,i)=>line(x.done,`ecoTick(${i},this.checked)`,esc(x.t))).join('')}</div>`:'');
+ if(!CHS[exCh]||chSubjKey(exCh)!==exSub)return `<p><button class="btn" onclick="exSel('')">‹ Dossiers</button></p><h2>${name}</h2><p><input placeholder="Nom du nouveau dossier" style="padding:9px"> <button class="btn pri" onclick="dirAdd(this)">+ Dossier</button></p>${ecoForm('',exSub)}`+grid([...dirs.map(x=>tile(colOf(exSub),x.n,(S.files?.[x.id]||[]).length+' fichier(s)',`exOpen('${x.id}')`)),...ids.filter(id=>chSubjKey(id)===exSub).map(id=>{const l=resList(id);return tile(colOf(exSub),(CHS[id].custom?'':chCode(id)+' ')+chTitle(id),l.filter(exDone).length+' / '+l.length+' faits',`exOpen('${jsa(id)}')`)})])+(exSub==='eco'&&(S.ecoRes||[]).length?`<div class="card">${S.ecoRes.map((x,i)=>line(x.done,`ecoTick(${i},this.checked)`,esc(x.t))).join('')}</div>`:'');
  const id=exCh;
- return back+`<h2>${esc(chTitle(id))}</h2><div class="card"><h3>Mes cours et fichiers</h3>${media(id)||'<div class="mut">Aucun fichier pour l’instant.</div>'}${addM(id,'+ Cours, fichier, photo ou vidéo')}</div>${cardsBox(id)}${resList(id).map(x=>{const k=x.rid,l=S.links?.[k]||'',o=accOpen.has('r'+k);return `<details class="acc card" data-acc="r${esc(k)}" ${o?'open':''}><summary>${exDone(x)?'✅':'▫️'} ${esc(x.g+' : '+x.l)}</summary>${line(exDone(x),`exTick('${esc(k)}',this.checked)`,'J’ai fait cet exercice')}<p><input value="${esc(l)}" placeholder="Lien https://" style="padding:9px;width:70%" onchange="linkSet('${esc(k)}',this.value)"> ${/^https:\/\//.test(l)?`<a href="${esc(l)}" target="_blank" rel="noopener">Ouvrir</a>`:''}</p><b>Mes erreurs</b>${files(k)}${upl(k,'+ Fichier d’erreurs')}</details>`}).join('')}`}
+ return back+`<h2>${esc(chTitle(id))}</h2><div class="card"><h3>Mes cours et fichiers</h3>${media(id)||'<div class="mut">Aucun fichier pour l’instant.</div>'}${addM(id,'+ Cours, fichier, photo ou vidéo')}</div>${cardsBox(id)}${resList(id).map(x=>{const k=x.rid,l=S.links?.[k]||'',o=accOpen.has('r'+k);return `<details class="acc card" data-acc="r${esc(k)}" ${o?'open':''}><summary>${exDone(x)?'✅':'▫️'} ${esc(x.g+' : '+x.l)}</summary>${line(exDone(x),`exTick('${jsa(k)}',this.checked)`,'J’ai fait cet exercice')}<p><input value="${esc(l)}" placeholder="Lien https://" style="padding:9px;width:70%" onchange="linkSet('${jsa(k)}',this.value)"> ${/^https:\/\//.test(l)?`<a href="${esc(l)}" target="_blank" rel="noopener">Ouvrir</a>`:''}</p><b>Mes erreurs</b>${files(k)}${upl(k,'+ Fichier d’erreurs')}</details>`}).join('')}`}
 function annFold(){const all=S.annales,keys=[...new Set(all.map(a=>a.concours||'Autre'))];let out='<div class="row" style="margin-bottom:12px"><button class="btn pri" data-a="newann">+ Annale</button></div>';
  for(const k of keys){S.annales=all.filter(a=>(a.concours||'Autre')===k);const body=exAnn().replace(/<div class="row" style="margin-bottom:12px">.*?<\/div>/s,'');out+=`<details class="acc card" data-acc="an${esc(k)}" ${accOpen.has('an'+k)?'open':''}><summary>📁 ${esc(k)} (${S.annales.length})</summary>${body}</details>`}
  S.annales=all;return out}
 function jTick(k,on){mut(()=>{if(on)S.revdone[k]=TODAY();else delete S.revdone[k]},'Révision')}
-function exPlan(d){const ex=(S.exd||{})[d]||[];return `<div style="margin-top:10px"><b>✏️ Exercices du jour</b>${EXS.map(k=>{const a=exAll(k),m=a.filter(r=>ex.includes(r.rid)||exDone(r)&&S.res[r.rid].d===d);return `<div class="row" style="gap:6px;align-items:center"><span class="dot" style="background:${colOf(k)}"></span><span class="grow">${SUBJ[k]} (${m.length})</span><button class="btn sm" onclick="exPick('${d}','${k}')" aria-label="Prévoir un exercice">+</button></div>${m.map(r=>line(exDone(r),`exTick('${esc(r.rid)}',this.checked)`,`<small>${esc(exT(r)+', '+r.g+' '+r.l)}</small>`)).join('')}`}).join('')}</div>`}
+function exPlan(d){const ex=(S.exd||{})[d]||[];return `<div style="margin-top:10px"><b>✏️ Exercices du jour</b>${EXS.map(k=>{const a=exAll(k),m=a.filter(r=>ex.includes(r.rid)||exDone(r)&&S.res[r.rid].d===d);return `<div class="row" style="gap:6px;align-items:center"><span class="dot" style="background:${colOf(k)}"></span><span class="grow">${SUBJ[k]} (${m.length})</span><button class="btn sm" onclick="exPick('${d}','${k}')" aria-label="Prévoir un exercice">+</button></div>${m.map(r=>line(exDone(r),`exTick('${jsa(r.rid)}',this.checked)`,`<small>${esc(exT(r)+', '+r.g+' '+r.l)}</small>`)).join('')}`}).join('')}</div>`}
 function dlg(html){const d=document.createElement('dialog');d.style.cssText='width:min(540px,94vw);max-height:85vh;color:var(--fg);padding:18px';d.innerHTML=html+'<p><button class="btn x">Fermer</button></p>';document.body.append(d);d.querySelector('.x').onclick=()=>d.close();d.onclose=()=>d.remove();d.showModal();return d}
 function exPick(day,k){const a=exAll(k).filter(r=>!exDone(r)),ids=[...new Set(a.map(r=>r.id))],d=dlg(`<h2>Prévoir : ${SUBJ[k]}</h2><select style="width:100%;padding:9px"><option value="">Choisis un chapitre</option>${ids.map(i=>i?`<option value="${esc(i)}">${esc(chCode(i)+' '+chTitle(i))}</option>`:'<option value="~">Hors chapitre</option>').join('')}</select><div></div>`),s=d.querySelector('select'),box=d.querySelector('div');
  s.onchange=()=>{box.innerHTML=a.filter(r=>r.id===(s.value==='~'?'':s.value)).map(r=>line((S.exd?.[day]||[]).includes(r.rid),'',esc(r.g+' : '+r.l)).replace('onchange=""',`value="${esc(r.rid)}"`)).join('')};
@@ -913,7 +974,7 @@ function fcTab(T){const ids=allIds().filter(id=>S.cards?.[id]?.length),keys=[...
  const q=qf.toLowerCase(),l=ids.filter(id=>chSubjKey(id)===T.sub).filter(id=>!q||(chCode(id)+' '+chTitle(id)).toLowerCase().includes(q)||S.cards[id].some(c=>(c.q+' '+c.a).toLowerCase().includes(q)));
  return `<p><button class="btn" onclick="tab.anki.sub='';render()">‹ Toutes les matières</button></p><h2>${esc(fcName(T.sub))}</h2><input placeholder="Rechercher une carte ou un chapitre" value="${esc(qf)}" style="width:100%;padding:9px;margin:0 0 8px" onchange="qf=this.value;render()">
  ${l.length?`<div class="stacks">${l.map(id=>{const c=S.cards[id],m=[1,2,3].map(v=>c.filter(x=>x.st===v).length),n=c.length,w=v=>Math.round(v/n*100);
-  return `<div class="stack" style="--c:${chCol(id)}"><button class="stk" onclick="fcOpen('${esc(id)}')" aria-label="Réviser ${esc(chTitle(id))}"><span class="tiny">${esc(chCode(id))} · ${n} cartes</span><b>${esc(chTitle(id))}</b><span class="tiny">Groupes : ${esc([...new Set(c.map(x=>x.set||'Cartes'))].join(' · '))}</span><span class="mbar"><i style="width:${w(m[2])}%;background:#30a46c"></i><i style="width:${w(m[1])}%;background:#f08a24"></i><i style="width:${w(m[0])}%;background:#e5484d"></i></span><span class="tiny">${m[2]} maîtrisée(s) · ${m[1]} à revoir · ${m[0]} pas maîtrisée(s)</span></button><div class="row" style="gap:6px;flex-wrap:wrap"><button class="btn sm" onclick="fcResetCh('${esc(id)}')">Réinitialiser la maîtrise</button><button class="btn sm ghost bad" onclick="fcDelPack('${esc(id)}')">Supprimer le paquet</button></div></div>`}).join('')}</div>`:'<div class="card mut">Aucune carte dans cette matière pour l’instant. Crée-les dans l’onglet Générateur.</div>'}`}
+  return `<div class="stack" style="--c:${chCol(id)}"><button class="stk" onclick="fcOpen('${jsa(id)}')" aria-label="Réviser ${esc(chTitle(id))}"><span class="tiny">${esc(chCode(id))} · ${n} cartes</span><b>${esc(chTitle(id))}</b><span class="tiny">Groupes : ${esc([...new Set(c.map(x=>x.set||'Cartes'))].join(' · '))}</span><span class="mbar"><i style="width:${w(m[2])}%;background:#30a46c"></i><i style="width:${w(m[1])}%;background:#f08a24"></i><i style="width:${w(m[0])}%;background:#e5484d"></i></span><span class="tiny">${m[2]} maîtrisée(s) · ${m[1]} à revoir · ${m[0]} pas maîtrisée(s)</span></button><div class="row" style="gap:6px;flex-wrap:wrap"><button class="btn sm" onclick="fcResetCh('${jsa(id)}')">Réinitialiser la maîtrise</button><button class="btn sm ghost bad" onclick="fcDelPack('${jsa(id)}')">Supprimer le paquet</button></div></div>`}).join('')}</div>`:'<div class="card mut">Aucune carte dans cette matière pour l’instant. Crée-les dans l’onglet Générateur.</div>'}`}
 function fcResetCh(id){mut(()=>{for(const c of S.cards[id]||[])delete c.st},'Maîtrise réinitialisée');toast('Maîtrise du paquet réinitialisée','undo')}
 let rv=null;
 function fcOpen(cid,set){if(!(S.cards?.[cid]||[]).length){toast('Aucune carte pour ce chapitre');return}rv={cid,set:set||'',flt:'all',i:0,back:false,t0:Date.now(),n:0,order:null,end:false,del:false};document.body.style.overflow='hidden';fcDraw()}
@@ -944,7 +1005,7 @@ function fcClose(){if(!rv)return;const x=rv;rv=null;fcDraw();if(x.n>0){const d=n
 /* ===== Perso et Pro : dossiers de ressources ===== */
 const ytId=u=>{const m=String(u).match(/^https:\/\/(?:www\.|m\.)?(?:youtube\.com\/(?:watch\?(?:.*&)?v=|shorts\/|embed\/|live\/)|youtu\.be\/)([\w-]{11})/);return m&&m[1]};
 function media(k){const l=S.files?.[k]||[];if(!l.length)return'';return `<div class="mgrid">${l.map((f,i)=>{const u=String(f.u||'');if(!/^https:\/\//.test(u)&&!/^\/[^\/]/.test(u))return'';const own=u.startsWith('/_blob/')||u.includes('/_blob/'),ct=f.ct||'',img=own&&(/^image\//.test(ct)||/\.(png|jpe?g|gif|webp)$/i.test(f.n)),vid=own&&(/^video\//.test(ct)||/\.(mp4|webm|mov|m4v)$/i.test(f.n)),yt=ytId(u);
-  const del=`<button class="btn sm mdel" onclick="fileDel('${esc(k)}',${i})" aria-label="Retirer ${esc(f.n)}">×</button>`;
+  const del=`<button class="btn sm mdel" onclick="fileDel('${jsa(k)}',${i})" aria-label="Retirer ${esc(f.n)}">×</button>`;
   if(img)return `<figure class="mi">${del}<a href="${esc(u)}" target="_blank" rel="noopener"><img src="${esc(u)}" alt="${esc(f.n)}" loading="lazy"></a><figcaption>${esc(f.n)}</figcaption></figure>`;
   if(vid)return `<figure class="mi">${del}<video src="${esc(u)}" controls playsinline preload="metadata"></video><figcaption>${esc(f.n)}</figcaption></figure>`;
   if(yt)return `<figure class="mi">${del}<a class="ytc" href="${esc(u)}" target="_blank" rel="noopener"><span class="ytp">▶</span><b>Vidéo YouTube</b></a><figcaption>S’ouvre dans YouTube · ${esc(f.n)}</figcaption></figure>`;
@@ -954,7 +1015,7 @@ function spAddDir(kind){const i=document.getElementById('spdn'),n=(i&&i.value||'
 function spDir(kind,id){const st=tab['sp'+kind];st.dir=id;st.del='';render();const m=$('.main');if(m)m.scrollTop=0}
 function spRen(kind,id,v){v=v.trim();if(!v)return;mut(()=>{S.spDirs[kind].find(x=>x.id===id).n=v},'Dossier renommé')}
 function spDel(kind,id){const st=tab['sp'+kind];if(st.del!==id){st.del=id;render();return}mut(()=>{S.spDirs[kind]=S.spDirs[kind].filter(x=>x.id!==id)},'Dossier supprimé');st.dir='';st.del='';toast('Dossier supprimé','undo')}
-const addM=(k,label)=>`<div class="row" style="gap:8px;flex-wrap:wrap;margin-top:12px"><label class="btn">${label||'+ Fichier, photo ou vidéo'}<input type="file" accept="image/*,video/*,.pdf,.txt,.md" hidden onchange="spFile('${esc(k)}',this.files[0]);this.value=''"></label><input placeholder="Lien https:// (site ou vidéo YouTube)" aria-label="Lien" style="padding:9px;flex:1;min-width:200px"><button class="btn" onclick="spLink(this,'${esc(k)}')">+ Lien</button></div>`;
+const addM=(k,label)=>`<div class="row" style="gap:8px;flex-wrap:wrap;margin-top:12px"><label class="btn">${label||'+ Fichier, photo ou vidéo'}<input type="file" accept="image/*,video/*,.pdf,.txt,.md" hidden onchange="spFile('${jsa(k)}',this.files[0]);this.value=''"></label><input placeholder="Lien https:// (site ou vidéo YouTube)" aria-label="Lien" style="padding:9px;flex:1;min-width:200px"><button class="btn" onclick="spLink(this,'${jsa(k)}')">+ Lien</button></div>`;
 function spRes(kind,st){const pro=kind==='pro',dirs=(S.spDirs&&S.spDirs[kind])||[],dir=dirs.find(x=>x.id===st.dir),zc=zoneColors()[kind];
  const add=addM;
  if(dir){const k='spd:'+dir.id;return `<p><button class="btn" onclick="spDir('${kind}','')">‹ Tous les dossiers</button></p><div class="card"><div class="row" style="gap:8px;flex-wrap:wrap"><input value="${esc(dir.n)}" aria-label="Nom du dossier" style="padding:9px;flex:1;min-width:160px;font-weight:600;font-size:18px" onchange="spRen('${kind}','${dir.id}',this.value)"><button class="btn sm ${st.del===dir.id?'bad':''}" onclick="spDel('${kind}','${dir.id}')">${st.del===dir.id?'Confirmer la suppression':'Supprimer le dossier'}</button></div>${media(k)||'<div class="mut" style="margin-top:10px">Dossier vide. Ajoute un fichier, une photo, une vidéo ou un lien.</div>'}${add(k)}</div>`}
@@ -969,7 +1030,7 @@ function reviewOld(ch){let list=(S.cards?.[ch]||[]).slice(),i=0,back=false;const
  q('.del').onclick=()=>{const c=list[i];if(!c)return;mut(()=>{all.splice(all.indexOf(c),1)},'Carte supprimée');list.splice(i,1);go(0)};
  q('.ed').onclick=()=>{const c=list[i];if(!c)return;const e=dlg('<p>Recto</p><textarea class="eq" rows="4" style="width:100%"></textarea><p>Verso</p><textarea class="ea" rows="10" style="width:100%"></textarea><p><button class="btn pri ok">Enregistrer</button></p>');e.querySelector('.eq').value=c.q;e.querySelector('.ea').value=c.a;e.querySelector('.ok').onclick=()=>{mut(()=>{c.q=e.querySelector('.eq').value;c.a=e.querySelector('.ea').value},'Carte modifiée');e.close();show()}};show()}
 function vAnki(){const T=tab.anki||(tab.anki={t:aiVisible()?'gen':'imp',sub:''}),tabs=`<h1>Flashcards</h1><div class="tabs">${[...(aiVisible()?[['gen','Générateur']]:[]),['imp','Importer'],['cards','Flashcards']].map(([k,n])=>`<button class="tab ${T.t===k?'on':''}" onclick="tab.anki.t='${k}';render()">${n}</button>`).join('')}</div>`;if(T.t==='cards')return tabs+fcTab(T);if(T.t==='imp'||!aiVisible()&&T.t==='gen'){T.t='imp';setTimeout(()=>window.__imp&&__imp.input(document.getElementById('imptxt')?document.getElementById('imptxt').value:''),0);return tabs+fcImport()}const mat=effMat(),sk=scrKey();return tabs+`<div class="card"><h2>Comment ça marche</h2><ol style="margin:6px 0 4px;padding-left:20px;line-height:1.55"><li><b>Tu as déjà le texte du cours</b> : colle-le dans la zone plus bas, ou ajoute un fichier Markdown ou texte, puis touche Générer.</li><li><b>Tu as un PDF</b> : ajoute-le avec « Ajouter un fichier ». Il passe d’abord dans le convertisseur, en bas de cette page. Quand la conversion est finie, choisis-le dans « Document converti », puis touche Générer.</li></ol><p class="mut" style="margin:6px 0 0">Les cartes sont rangées dans le chapitre choisi et se retrouvent dans le dossier de sa matière.</p></div><div class="card"><p><b>1. Le chapitre</b> : cherche-le, ou ajoute un fichier</p>${chList()}<div class="row" style="gap:8px;flex-wrap:wrap;align-items:center"><input list="chl" placeholder="Chercher un chapitre" value="${esc(ankiCh?chCode(ankiCh)+' '+chTitle(ankiCh):'')}" style="flex:1;min-width:200px;padding:9px" onchange="ankiCh=pickCh(this.value)||'';render()"><span class="mut">ou</span><label class="btn">Ajouter un fichier<input type="file" accept=".md,.markdown,.txt,.pdf" hidden onchange="ankiFile(this.files[0]);this.value=''"></label><button class="btn" data-a="newch">+ Créer un chapitre</button></div>${ankiCh?ankiRes(ankiCh):''}<p style="margin-top:14px"><b>2. Le contenu</b></p><p class="mut">Nous conseillons un fichier Markdown, ou de coller le texte ci-dessous.</p><p>Document converti (PDF)</p><select id="gd" style="width:100%;padding:9px"><option value="">Aucun (texte collé)</option>${docs().filter(x=>!ankiCh||!x.ch||x.ch===ankiCh).map(x=>`<option value="${x.id}" ${x.id===docSel?'selected':''}>${esc(x.n)} (${x.pages.filter(p=>p?.md).length}/${x.total})</option>`).join('')}</select><textarea id="gt" rows="6" style="width:100%;margin-top:8px" placeholder="Ou colle ici le texte ou le Markdown du cours" oninput="ankiTxt=this.value">${esc(ankiTxt)}</textarea><p class="row" style="gap:8px;flex-wrap:wrap"><select id="gm" aria-label="Type de cartes" style="padding:9px" onchange="ankiMode=this.value;render()">${[['cours','Cours'],['erreurs','Erreurs'],['exercices','Exercices']].map(([k,n])=>`<option value="${k}" ${ankiMode===k?'selected':''}>${n}</option>`).join('')}</select><select id="gs" aria-label="Matière" style="padding:9px" onchange="ankiMat=this.value;render()"><option value="" ${mat?'':'selected'}>Matière automatique</option>${SUBJN().map(x=>`<option ${mat===x?'selected':''}>${esc(x)}</option>`).join('')}</select></p>${window.genOptsUI?genOptsUI(ankiMode):''}<details class="acc" data-acc="script" ${accOpen.has('script')?'open':''} style="margin:4px 0 10px"><summary>Script utilisé pour ${mat?esc(mat):'la matière automatique'} · ${({cours:'cours',erreurs:'erreurs',exercices:'exercices'})[ankiMode]}${S.scripts?.[sk]?' (modifié)':''}</summary><p class="mut" style="margin:6px 0">C’est la consigne envoyée à l’IA pour créer les cartes. Tu peux la modifier : elle est gardée pour cette matière et ce type de cartes.</p><textarea id="gscript" rows="7" style="width:100%" onchange="scrSet(this.value)">${esc(S.scripts?.[sk]||defScript(mat,ankiMode))}</textarea><p><button class="btn sm" onclick="scrReset()">Revenir au script d’origine</button></p></details><p><button class="btn pri" onclick="genRun()">Générer</button></p><div id="busy" class="mut">${esc(busy)}</div></div><details class="acc card" data-acc="conv" ${accOpen.has('conv')?'open':''}><summary>Convertisseur de PDF</summary>${vConv().replace('<h1>Convertisseur</h1>','').replace('<div class="card">','<div>').replace('id="busy"','')}</details>`}
-function fcOld(){const ids=allIds(),withCards=ids.filter(id=>S.cards?.[id]?.length);return `<input placeholder="Rechercher une flashcard ou un chapitre" value="${esc(qf)}" style="width:100%;padding:9px;margin:10px 0" onchange="qf=this.value;render()">${withCards.filter(id=>!qf||(chCode(id)+' '+chTitle(id)).toLowerCase().includes(qf.toLowerCase())||S.cards[id].some(c=>(c.q+' '+c.a).toLowerCase().includes(qf.toLowerCase()))).map(id=>{const l=S.cards[id];return `<div class="card row"><span class="grow">${esc(chCode(id)+' '+chTitle(id))}<br><small class="mut">${l.length} cartes · ${l.filter(c=>c.st===3).length} acquises</small></span><button class="btn pri" onclick="review('${esc(id)}')">Réviser</button></div>`}).join('')}`}
+function fcOld(){const ids=allIds(),withCards=ids.filter(id=>S.cards?.[id]?.length);return `<input placeholder="Rechercher une flashcard ou un chapitre" value="${esc(qf)}" style="width:100%;padding:9px;margin:10px 0" onchange="qf=this.value;render()">${withCards.filter(id=>!qf||(chCode(id)+' '+chTitle(id)).toLowerCase().includes(qf.toLowerCase())||S.cards[id].some(c=>(c.q+' '+c.a).toLowerCase().includes(qf.toLowerCase()))).map(id=>{const l=S.cards[id];return `<div class="card row"><span class="grow">${esc(chCode(id)+' '+chTitle(id))}<br><small class="mut">${l.length} cartes · ${l.filter(c=>c.st===3).length} acquises</small></span><button class="btn pri" onclick="review('${jsa(id)}')">Réviser</button></div>`}).join('')}`}
 const STS=['À postuler','Postulée','En attente','Entretien','Acceptée','Refusée'];
 function stAdd(){const i=document.getElementById('stN');if(i.value.trim())mut(()=>{(S.stages??=[]).push({n:i.value.trim(),s:STS[0],docs:'',link:'',note:''})},'Stage ajouté')}
 function stSet(i,k,v){mut(()=>{S.stages[i][k]=v},'Stage')}
@@ -1009,7 +1070,7 @@ function exErr(){
   const L=S.errors.slice().sort((a,b)=>a.date<b.date?1:-1);
   return`<div class="row" style="margin-bottom:12px"><button class="btn pri" data-a="newerr">+ Erreur</button><span class="tag">${L.filter(e=>!e.fixed).length} à retravailler</span></div><div class="card">${L.map(e=>`<div class="li ${e.fixed?'done':''}">${chk(e.fixed,'tgerr',e.id)}<span class="tt">${e.cid?`<span class="cid" style="background:${chCol(e.cid)}">${chCode(e.cid)}</span> `:''}<b>${esc(e.ex||'Exercice')}</b> — ${esc(e.txt)} <span class="tag">${fmt(e.date)}</span></span><button class="btn sm" data-a="editerr" data-id="${e.id}">Modifier</button></div>`).join('')||'<div class="mut">Aucune erreur notée. Ajoute-en depuis une fiche de chapitre ou ici.</div>'}</div>${errFiles()}`}
 function errFiles(){const F=[];for(const id of allIds())for(const x of resList(id)){const l=S.files?.[x.rid]||[];if(l.length)F.push({id,x,l})}
- return `<div class="card" style="margin-top:12px"><h2>Fichiers d’erreurs des chapitres (${F.length})</h2>${F.map(({id,x,l})=>`<div class="li"><span class="cid" style="background:${chCol(id)}">${chCode(id)}</span><span class="tt"><b>${esc(chTitle(id))}</b> · ${esc(x.g+' : '+x.l)}<br>${l.map(f=>`<a href="${esc(f.u)}" target="_blank" rel="noopener">📄 ${esc(f.n)}</a>`).join(' ')}</span><button class="btn sm" onclick="exSub='${chSubjKey(id)}';exCh='${esc(id)}';view='res';render()">Ouvrir</button></div>`).join('')||'<div class="mut">Aucun fichier d’erreurs pour l’instant. Ceux que tu ajoutes sous un exercice, dans Ressources, s’affichent ici.</div>'}</div>`}
+ return `<div class="card" style="margin-top:12px"><h2>Fichiers d’erreurs des chapitres (${F.length})</h2>${F.map(({id,x,l})=>`<div class="li"><span class="cid" style="background:${chCol(id)}">${chCode(id)}</span><span class="tt"><b>${esc(chTitle(id))}</b> · ${esc(x.g+' : '+x.l)}<br>${l.map(f=>`<a href="${esc(f.u)}" target="_blank" rel="noopener">📄 ${esc(f.n)}</a>`).join(' ')}</span><button class="btn sm" onclick="exSub='${chSubjKey(id)}';exCh='${jsa(id)}';view='res';render()">Ouvrir</button></div>`).join('')||'<div class="mut">Aucun fichier d’erreurs pour l’instant. Ceux que tu ajoutes sous un exercice, dans Ressources, s’affichent ici.</div>'}</div>`}
 const ANN=[['','Repérée'],['started','Commencée'],['done','Terminée'],['corrected','Corrigée'],['redo','À refaire']];
 function exAnn(){
   const L=S.annales.slice().sort((a,b)=>(b.year||0)-(a.year||0));
@@ -1182,7 +1243,7 @@ function analyze(kind){
     note=ch.length?`${ch.length} chapitre(s) déplacés vers le premier jour avec de la place.`:'Aucune journée ne dépasse ton objectif.';
   }else if(kind==='neglect'){
     title='Matières délaissées';
-    const rows=SUBJ_ORDER.slice(0,4).map(g=>{const p=progress(id=>CHS[id].s===g);const mins=S.sessions.filter(s=>s.done&&s.cid&&CHS[s.cid].s===g&&s.date>=addD(t,-14)).reduce((a,s)=>a+(s.real||s.dur||0),0);return{g,p:pct(p.done,p.n),mins}});
+    const rows=SUBJ_ORDER.slice(0,4).map(g=>{const p=progress(id=>CHS[id].s===g);const mins=S.sessions.filter(s=>s.done&&s.cid&&CHS[s.cid]&&CHS[s.cid].s===g&&s.date>=addD(t,-14)).reduce((a,s)=>a+(s.real||s.dur||0),0);return{g,p:pct(p.done,p.n),mins}});
     rows.sort((a,b)=>a.mins-b.mins);note=rows.map(r=>`${r.g==='pc'?'Physique-chimie':SUBJ[r.g]} : ${Math.round(r.p)} % terminé, ${dur(r.mins)} sur 14 jours`).join('\n')+`\n\nLa matière la moins travaillée récemment est ${rows[0].g==='pc'?'la physique-chimie':SUBJ[rows[0].g]}.`;
   }else if(kind==='rev'){
     title='Révisions espacées';const dr=dueReviews();
@@ -1310,7 +1371,7 @@ function fiche(id){
 function sesModal(s){
   const n=!s.id;s=Object.assign({type:'learn',cid:'',date:TODAY(),start:'',dur:S.set.chapMin,real:'',done:false,note:''},s);
   return`<h2>${n?'Nouvelle séance':'Modifier la séance'}</h2><div class="grid g2">${fld('Type',sel('type',SESS,s.type))}${fld('Chapitre',`<select name="cid">${chapOpts(s.cid)}</select>`)}${fld('Date',inp('date',s.date,'date'))}${fld('Heure de début',inp('start',s.start,'time'))}${fld('Durée prévue (min)',inp('dur',s.dur,'number','min="5" step="5"'))}${fld('Durée réelle (min)',inp('real',s.real,'number','min="0"'))}</div>
-  <label class="sw" style="margin:8px 0"><input type="checkbox" name="done" ${s.done?'checked':''}> Séance réalisée</label>${s.type==='exo'&&s.cid&&CHS[s.cid]&&resList(s.cid).length?`<div style="margin:8px 0"><b>Exercices faits</b>${resList(s.cid).map(r=>line(exDone(r),`exTick('${esc(r.rid)}',this.checked)`,esc(r.g+' : '+r.l))).join('')}</div>`:''}${fld('Note',inp('note',s.note))}
+  <label class="sw" style="margin:8px 0"><input type="checkbox" name="done" ${s.done?'checked':''}> Séance réalisée</label>${s.type==='exo'&&s.cid&&CHS[s.cid]&&resList(s.cid).length?`<div style="margin:8px 0"><b>Exercices faits</b>${resList(s.cid).map(r=>line(exDone(r),`exTick('${jsa(r.rid)}',this.checked)`,esc(r.g+' : '+r.l))).join('')}</div>`:''}${fld('Note',inp('note',s.note))}
   <div class="row" style="margin-top:12px"><button class="btn pri" data-a="saveses" data-id="${s.id||''}">Enregistrer</button>${!n?`<button class="btn bad" data-a="delses" data-id="${s.id}">Supprimer</button>`:''}<button class="btn" data-a="close">Fermer</button></div>`}
 function evModal(e){
   const n=!e.id;e=Object.assign({t:'',type:'event',date:TODAY(),start:'',end:'',cat:'Études',notes:'',rec:null},e);const r=e.rec||{};
@@ -1331,6 +1392,7 @@ function askPdf(name){return new Promise(ok=>{const d=dlg(`<h2 style="margin-top
  d.querySelector('.none').onclick=()=>fin({ch:'',pdf:false,md:false});d.addEventListener('close',()=>{if(!done){done=true;ok(undefined)}})})}
 function modalHTML(){
   const m=modal;if(!m)return'';
+  if((m.t==='fiche'||m.t==='move')&&!CHS[m.id]){modal=null;return''}
   let h='';
   switch(m.t){
    case'fiche':h=fiche(m.id);break;
@@ -1461,7 +1523,7 @@ const ordOf=id=>CHS[id].ord??9999;
 const ACT={
  undo(){undo()},
  async delrec(el){const k=el.dataset.k,id=el.dataset.id;if(!await confirmDlg('Supprimer cet élément ?','Tu pourras annuler juste après.'))return;mut(()=>{S[k]=(S[k]||[]).filter(q=>q.id!==id)},'Supprimé');closeModal();toast('Supprimé','undo')},
- async delsubj(el){const k=el.dataset.k,n=SUBJ[k],chs=(S.custom||[]).filter(c=>(S.cs[c.id]||{}).s===k);if(!await confirmDlg('Supprimer la matière « '+n+' » ?',(chs.length?'Ses '+chs.length+' chapitre(s) et leurs cartes seront aussi supprimés. ':'')+'Tu pourras annuler juste après.'))return;mut(()=>{S.subjects=(S.subjects||[]).filter(x=>x.k!==k);if(S.set.colors)delete S.set.colors[k];chs.forEach(c=>{S.custom=S.custom.filter(x=>x.id!==c.id);delete CHS[c.id];delete S.cs[c.id];if(S.cards)delete S.cards[c.id];if(S.files)delete S.files[c.id]});delete SUBJ[k]},'Matière supprimée');toast('Matière supprimée','undo')},setac(el){mut(()=>{S.set.accent=el.dataset.v;applyTheme()},'Accent modifié')},
+ async delsubj(el){const k=el.dataset.k,n=SUBJ[k],chs=(S.custom||[]).filter(c=>chSubjKey(c.id)===k);if(!await confirmDlg('Supprimer la matière « '+n+' » ?',(chs.length?'Ses '+chs.length+' chapitre(s) et leurs cartes seront aussi supprimés. ':'')+'Tu pourras annuler juste après.'))return;mut(()=>{S.subjects=(S.subjects||[]).filter(x=>x.k!==k);if(S.set.colors)delete S.set.colors[k];forgetChapters(chs.map(c=>c.id));chs.forEach(c=>{if(S.cards)delete S.cards[c.id];if(S.files)delete S.files[c.id]});delete SUBJ[k]},'Matière supprimée');toast('Matière supprimée','undo')},setac(el){mut(()=>{S.set.accent=el.dataset.v;applyTheme()},'Accent modifié')},
  close(){closeModal()},
  go(el){view=el.dataset.v;modal=null;render()},
  fxreset(){mut(()=>{S.set.fx={}},'Fond 3D');window.fxApply&&fxApply()},
@@ -1528,7 +1590,7 @@ const ACT={
  savech(){const t=mv('t').trim();if(!t){toast('Donne un titre');return}
   const id='C'+uid();const sk=mv('sk');
   mut(()=>{const c={id,s:SK2G[sk],n:0,t,o:'',th:mv('th'),res:[],custom:1,ord:9999+S.custom.length};S.custom.push(c);CHS[id]=c;cst(id).s=sk;if(mv('d'))cst(id).d=mv('d')},'Nouveau chapitre');closeModal()},
- rmch(el){const id=el.dataset.id;mut(()=>{if(CHS[id].custom){S.custom=S.custom.filter(c=>c.id!==id);delete CHS[id];delete S.cs[id]}else cst(id).rm=1},'Chapitre retiré');closeModal();toast('Chapitre retiré (rétablissable dans Paramètres)','undo')},
+ rmch(el){const id=el.dataset.id;if(!CHS[id])return closeModal();const own=!!CHS[id].custom;modal=null;mut(()=>{if(own)forgetChapters([id]);else cst(id).rm=1},'Chapitre retiré');toast(own?'Chapitre supprimé':'Chapitre retiré (rétablissable dans Paramètres)','undo')},
  restch(el){mut(()=>{delete cst(el.dataset.id).rm})},
  rtog(el){const rid=el.dataset.id;const s=rS(rid);mut(()=>{S.res[rid]=S.res[rid]||{};if(s==='done'||s==='corrected'){S.res[rid].s='';delete S.res[rid].d}else{S.res[rid].s='done';S.res[rid].d=TODAY()}})},
  ropen(el){openModal('res',{id:el.dataset.id})},
@@ -1594,7 +1656,7 @@ const ACT={
  reset1(){$('#rst').innerHTML='<div class="banner">Cela efface toutes tes données de cet appareil (un point de restauration est créé avant).</div><button class="btn bad" data-a="reset2">Oui, tout réinitialiser</button> <button class="btn" data-a="go" data-v="set">Annuler</button>'},
  reset2(){snapshot();mut(()=>{S=freshState()},'Réinitialisation');load0();view='dash';render()}
 };
-function load0(){S.set=Object.assign({},DEFAULT_SET,S.set);if(Array.isArray(S.chat))S.chat=S.chat.filter(m=>!m.live);for(const k of ['sessions','tasks','events','custom','deadlines','goals','routines','errors','annales','moodle','objectives','eco','pauses','mem','instr','chat','hist'])if(!S[k])S[k]=[];for(const k of ['cs','res','revdone','remDone'])if(!S[k])S[k]={};buildChapters();applyTheme()}
+function load0(){cleanState(S);S.set=Object.assign({},DEFAULT_SET,S.set);if(Array.isArray(S.chat))S.chat=S.chat.filter(m=>!m.live);for(const k of ['sessions','tasks','events','custom','deadlines','goals','routines','errors','annales','moodle','objectives','eco','pauses','mem','instr','chat','hist'])if(!S[k])S[k]=[];for(const k of ['cs','res','revdone','remDone'])if(!S[k])S[k]={};buildChapters();dropDangling();applyTheme()}
 async function doExport(){
   const json=JSON.stringify(S);const name='espace-revisions-'+TODAY()+'.json';
   try{const dl=window.appSvc&&await window.appSvc.use('downloads');if(dl){await dl.save({filename:name,data:json});toast('Sauvegarde proposée au téléchargement');return}}catch(e){}
@@ -1673,7 +1735,10 @@ function tick(){
 async function boot(){
   try{DATA={chapters:[],plan:{}}}catch(e){}
   load();const localAt=S.savedAt||0;const fresh=!S.v2seen&&!Object.keys(S.res).length&&!S.sessions.length;load0();view=(S.set.startView&&VIEWS[S.set.startView])?S.set.startView:'dash';render();
-  try{window.addEventListener('beforeunload',()=>{try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}})}catch(e){}
+  try{window.addEventListener('beforeunload',()=>{try{if(localStorage.getItem(LS)===lastRaw)localStorage.setItem(LS,JSON.stringify(cleanState(S)))}catch(e){}});
+    window.addEventListener('storage',e=>{if(e.key===LS||e.key===null)syncTabs()});
+    window.addEventListener('focus',syncTabs);window.addEventListener('pageshow',syncTabs);
+    document.addEventListener('visibilitychange',()=>{if(!document.hidden)syncTabs()})}catch(e){}
   setInterval(tick,60000);
   try{
     if(window.appSvc){const db=await window.appSvc.use('db');if(db){dbx=db;dbStatus='copie en ligne prête';
@@ -1928,5 +1993,5 @@ reduce.addEventListener?.('change',()=>{draw(performance.now());start()});
 fxApply();let n=0;const w=setInterval(()=>{n++;try{if(typeof S!=='undefined'&&S){clearInterval(w);fxApply()}}catch(e){}if(n>40)clearInterval(w)},250)}
 </script>
 
-<script src="lib/three.min.js"></script><script src="js/intro.js?v=20261216174626"></script><script src="js/brain.js?v=20261216174626"></script><script src="js/avis.js?v=20261216174626"></script><script src="js/tour.js?v=20261216174626"></script><script src="js/vacances.js?v=20261216174626"></script><script src="js/glue.js?v=20261216174626"></script><script src="js/edt.js?v=20261216174626"></script><script src="js/modeles.js?v=20261216174626"></script><script src="js/finances.js?v=20261216174626"></script><script src="js/sport.js?v=20261216174626"></script><script src="js/gcal.js?v=20261216174626"></script>
+<script src="lib/three.min.js"></script><script src="js/intro.js?v=20261223180000"></script><script src="js/brain.js?v=20261223180000"></script><script src="js/avis.js?v=20261223180000"></script><script src="js/tour.js?v=20261223180000"></script><script src="js/vacances.js?v=20261223180000"></script><script src="js/glue.js?v=20261223180000"></script><script src="js/edt.js?v=20261223180000"></script><script src="js/modeles.js?v=20261223180000"></script><script src="js/finances.js?v=20261223180000"></script><script src="js/sport.js?v=20261223180000"></script><script src="js/gcal.js?v=20261223180000"></script>
 </body></html>
