@@ -24,7 +24,7 @@ function applyBg(r,s){const keys=['--bg','--bg2','--bg3','--glass','--fg2','--fg
   const up=dark?'#ffffff':'#000000';
   r.style.setProperty('--bg',b);r.style.setProperty('--bg2',dark?mixHex(b,up,.06):mixHex(b,'#ffffff',.55));
   r.style.setProperty('--bg3',mixHex(b,up,dark?.12:.07));
-  if(dark&&b.toLowerCase()==='#000000'){r.style.removeProperty('--fg2');r.style.removeProperty('--fg3')}else if(dark){r.style.setProperty('--fg2',mixHex(b,'#ffffff',.66));r.style.setProperty('--fg3',mixHex(b,'#ffffff',.56))}else{r.style.setProperty('--fg2',mixHex(b,'#000000',.64));r.style.setProperty('--fg3',mixHex(b,'#000000',.57))}
+  if(dark&&b.toLowerCase()==='#000000'){r.style.removeProperty('--fg2');r.style.setProperty('--fg3','#8a8a92')}else if(dark){r.style.setProperty('--fg2',mixHex(b,'#ffffff',.66));r.style.setProperty('--fg3',mixHex(b,'#ffffff',.56))}else{r.style.setProperty('--fg2',mixHex(b,'#000000',.64));r.style.setProperty('--fg3',mixHex(b,'#000000',.57))}
   r.style.setProperty('--glass',dark?mixHex(b,'#ffffff',.08)+'b8':mixHex(b,'#ffffff',.4)+'b8')}
 window.__applyBg=applyBg;window.__lum=lum;window.__mix=mixHex;
 applyTheme=function(){_at();const r=document.documentElement,s=S.set||{};

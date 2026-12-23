@@ -41,7 +41,7 @@ const MONL=['janvier','février','mars','avril','mai','juin','juillet','août','
 const fmt=s=>{if(!s)return'';const d=P(s);return DOW[d.getDay()]+' '+d.getDate()+' '+MON[d.getMonth()]};
 const fmtY=s=>{if(!s)return'';const d=P(s);return DOW[d.getDay()]+' '+d.getDate()+' '+MON[d.getMonth()]+' '+d.getFullYear()};
 const mondayOf=s=>{const d=P(s);const w=(d.getDay()+6)%7;d.setDate(d.getDate()-w);return iso(d)};
-const tmin=t=>{if(!t)return null;const[a,b]=t.split(':').map(Number);return a*60+b};
+const tmin=t=>{const m=/^(\d{1,2}):(\d{2})/.exec(t||'');return m&&+m[1]<24&&+m[2]<60?+m[1]*60+ +m[2]:null};/* heure absente ou illisible : null */
 const mt=m=>pad(Math.floor(m/60))+':'+pad(m%60);
 const dur=m=>m>=60?(Math.floor(m/60)+'h'+(m%60?pad(m%60):'')):m+' min';
 const ICON={
@@ -222,7 +222,7 @@ const subjList=()=>SUBJ6.concat(xSubj().map(x=>x[0]));
 function syncSubjects(){for(const k in SUBJ)delete SUBJ[k];SUBJ_ORDER.length=0;FOL.length=0;EXS.length=0;for(const x of(S.subjects||[])){EXS.push(x.k);SUBJ[x.k]=x.name;SK2G[x.k]=x.k;SHORT[x.k]=x.name.slice(0,2);if(!S.set.colors[x.k])S.set.colors[x.k]=x.col||'#5e8bff';const f=FOL.find(q=>q[0]===x.k);if(f)f[1]=x.name;else FOL.push([x.k,x.name]);if(!SUBJ_ORDER.includes(x.k))SUBJ_ORDER.push(x.k)}}
 const chCode=id=>{const c=CHS[id];if(!c)return'?';if(c.custom)return c.code||'+';return(c.s==='pc'?'Ph':c.s==='maths'?'M':c.s==='si'?'SI':'I')+(c.extra?'+':c.n)};
 const isRemoved=id=>S.cs[id]&&S.cs[id].rm;
-const allIds=()=>Object.keys(CHS).filter(id=>!isRemoved(id));
+const allIds=()=>once('ids',()=>Object.keys(CHS).filter(id=>!isRemoved(id))).slice();
 const stMan=(id,k)=>!!(S.cs[id]&&S.cs[id].st&&S.cs[id].st[k]);
 const stOf=(id,k)=>{if(k==='e'&&resList(id).length)return resList(id).every(exDone);
  if(k==='v'){const v=reviewsOf(id).filter(x=>x.d<=14);return stMan(id,'c')&&v.length>0&&v.every(x=>x.done)&&(!resList(id).length||exJ().filter(x=>x.id===id&&x.done).length>=3)}
@@ -237,7 +237,8 @@ function goalsOf(id){
 }
 const methodOf=id=>{const m=(S.cs[id]&&S.cs[id].meth)||S.set.method;return S.set.methods.find(x=>x.id===m)||S.set.methods[0]};
 /* resources */
-function resList(id){
+function resList(id){return once('l'+id,()=>resList0(id))}
+function resList0(id){
   const c=CHS[id];const out=[];if(!c)return out;
   (c.res||[]).forEach((g,gi)=>g[2].forEach((l,k)=>out.push({rid:id+'|'+gi+'|'+k,g:g[0],t:g[1],l,gi,k})));
   const x=S.cs[id];if(x&&x.xr)x.xr.forEach(r=>out.push({rid:id+'|x|'+r.id,g:r.g||'Ajout perso',t:r.t||'exos',l:r.l,x:1,r}));
@@ -247,13 +248,18 @@ const rS=rid=>(S.res[rid]&&S.res[rid].s)||'';
 const rDone=rid=>{const s=rS(rid);return s==='done'||s==='corrected'};
 function chProgress(id){const l=resList(id);const d=l.filter(r=>rDone(r.rid)).length;return[d,l.length]}
 /* sessions & reviews */
+/* pendant le dessin d'une page rien ne change : les calculs lourds (révisions, exercices) ne sont faits qu'une fois */
+let RC=null;
+const once=(k,f)=>{if(!RC)return f();if(!RC.has(k))RC.set(k,f());return RC.get(k)};
+const sesOf=id=>RC?once('ses',()=>{const m={};for(const s of S.sessions)(m[s.cid]??=[]).push(s);return m})[id]||[]:S.sessions;
 /* point de départ des J : seulement ce qui a réellement eu lieu, selon le choix fait au questionnaire */
 function firstLearn(id){const t=TODAY(),mode=S.set.jStart||'premier';
-  const learn=S.sessions.filter(s=>s.cid===id&&s.type==='learn'&&s.done);
-  const cls=S.sessions.filter(s=>s.cid===id&&s.type==='class'&&s.done).concat(S.events.filter(e=>e.cid===id&&e.date&&e.date<t));
+  const learn=sesOf(id).filter(s=>s.cid===id&&s.type==='learn'&&s.done);
+  const cls=sesOf(id).filter(s=>s.cid===id&&s.type==='class'&&s.done).concat(S.events.filter(e=>e.cid===id&&e.date&&e.date<t));
   let l=mode==='lecture'?learn:mode==='cours'?(cls.length?cls:learn):learn.concat(cls);
   return l.sort((a,b)=>a.date<b.date?-1:1)[0]}
-function reviewsOf(id){
+function reviewsOf(id){return once('r'+id,()=>reviewsOf0(id)).map(x=>({...x}))}
+function reviewsOf0(id){
   const f=firstLearn(id);if(!f)return[];
   const days=methodOf(id).days;if(!days.length)return[];
   const out=[];let shift=0;
