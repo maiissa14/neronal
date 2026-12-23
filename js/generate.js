@@ -26,6 +26,7 @@ window.PLAN={
  study(S,d,c){const rm=+S.set.revMin||10,w=dow(d);let n=((c&&c.rv[d])||0)*rm+((S.set.rhythm||{}).fc||0)/2;
   for(const x of S.subjects||[])if(x.exo!==false&&(x.exoDays||[]).includes(w))n+=(x.exoN||(S.set.rhythm||{}).exoN||2)*20;
   for(const t of S.tasks||[])if(!t.mg&&t.cat==='Études'&&t.status!=='done'&&t.date&&occurs(t,d))n+=+t.est||30;
+  for(const s of S.sessions||[])if(!s.done&&s.date===d)n+=+s.dur||60;
   return n},
  /* temps libre hors sommeil, repas et trajets, cours, rendez-vous et tâches non scolaires */
  free(S,d){const sl=S.set.sleep||{},w0=this.min(sl.wake)??420;let w1=this.min(sl.bed)??1380;if(w1<=w0)w1+=1440;const now=new Date(),t0=d===iso(now)?Math.max(w0,now.getHours()*60+now.getMinutes()):w0;/* aujourd'hui : seulement ce qui reste */

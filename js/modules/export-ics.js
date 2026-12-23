@@ -7,7 +7,7 @@ const esc2=s=>String(s==null?'':s).replace(/\\/g,'\\\\').replace(/\n/g,'\\n').re
 const fold=l=>{let o='';while(l.length>74){o+=l.slice(0,74)+'\r\n ';l=l.slice(74)}return o+l};
 const fmt=(m)=>p2(Math.floor(m/60)%24)+p2(m%60)+'00';
 const addDays=(d,n)=>{const x=new Date(d+'T12:00:00');x.setDate(x.getDate()+n);return x.getFullYear()+'-'+p2(x.getMonth()+1)+'-'+p2(x.getDate())};
-const KIND={ch:'Chapitre',ses:'Séance',ev:'Événement',task:'Tâche',dl:'Échéance',fc:'Flashcards',rt:'Routine'};
+const KIND={ch:'Apprendre',jn:'Réviser',ses:'Séance',ev:'Événement',task:'Tâche',dl:'Échéance',fc:'Flashcards',rt:'Routine'};
 window.__icsBuild=function(){
   const c=cfg(),out=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Neronal//Export//FR','CALSCALE:GREGORIAN','METHOD:PUBLISH','X-WR-CALNAME:Neuronly'];
   const t0=TODAY(),now=new Date(),stamp=now.getUTCFullYear()+p2(now.getUTCMonth()+1)+p2(now.getUTCDate())+'T'+p2(now.getUTCHours())+p2(now.getUTCMinutes())+p2(now.getUTCSeconds())+'Z';

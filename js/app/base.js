@@ -67,7 +67,10 @@ const CHK=ic('chk');
 
 /* ===== Constants ===== */
 const STAGES=[['c','Cours appris'],['e','Exercices effectués'],['v','Révisions réalisées'],['a','Annales traitées'],['m','Chapitre maîtrisé']];
-const SESS=[['learn','Découverte (première lecture)'],['class','Cours (emploi du temps)'],['exo','Exercices'],['mem','Mémorisation'],['rev','Révision'],['ann','Annales'],['err','Correction et erreurs']];
+/* travail prévu ou fait sur un chapitre. « learn » et « class » ne servent plus qu'à l'historique : un chapitre à apprendre est planifié
+   une seule fois (date du chapitre + horaire), un cours en classe est un événement */
+const SESS=[['learn','Apprendre'],['suite','Apprendre (suite)'],['class','Cours en classe'],['rev','Réviser'],['mem','Flashcards'],['exo','Exercices'],['ann','Annales'],['err','Correction d’erreurs']];
+const sesName=k=>(SESS.find(x=>x[0]===k)||[0,'Séance'])[1];
 const RST=[['','À faire'],['started','Commencé'],['done','Terminé'],['corrected','Corrigé'],['redo','À refaire']];
 const MODS=[['dash','Tableau de bord','home'],['cal','Calendrier','cal'],['study','Planning','book'],['js','Mes révisions','book'],['conv','Convertisseur','pen'],['anki','Flashcards','book'],['stage','Stages','cal'],['ex','Exercices','pen'],['res','Ressources','book'],['goals',(window.goalsLabel?goalsLabel():'Objectifs'),'flag'],['tasks','Tâches et projets','list'],['rout','Routines et habitudes','loop'],['stats','Suivi et statistiques','chart'],['ai','Assistant','cloud'],['set','Paramètres','gear']];
 const DEFAULT_SET={theme:'dark',accent:'#8e8e93',perDay:3,chapRhythm:'jour',perWeek:5,examLead:14,fichesWhen:'veille',fichesTodo:['ecrire'],chapMin:60,dayMax:480,startHour:7,
@@ -120,7 +123,7 @@ let saveT=null;
 let synced=false;
 function persist(){
   S.savedAt=Date.now();
-  window.syncExo&&syncExo();cleanState(S);
+  convertWork();window.syncExo&&syncExo();cleanState(S);
   try{const json=JSON.stringify(S);localStorage.setItem(LS,json);lastRaw=json;storageAlert(false)}catch(e){
     /* place manquante : les points de restauration cèdent leur place, puis on réessaie */
     try{for(const x of snaps())localStorage.removeItem(x.k);localStorage.removeItem(LS+'_snaps');const json=JSON.stringify(S);localStorage.setItem(LS,json);lastRaw=json;storageAlert(false)}
@@ -259,7 +262,7 @@ let RC=null;
 const once=(k,f)=>{if(!RC)return f();if(!RC.has(k))RC.set(k,f());return RC.get(k)};
 const sesOf=id=>RC?once('ses',()=>{const m={};for(const s of S.sessions)(m[s.cid]??=[]).push(s);return m})[id]||[]:S.sessions;
 /* point de départ des J : seulement ce qui a réellement eu lieu, selon le choix fait au questionnaire */
-function firstLearn(id){const t=TODAY(),mode=S.set.jStart||'premier';
+function firstLearn(id){if(!stMan(id,'c'))return;/* on ne révise que ce qui est appris */const t=TODAY(),mode=S.set.jStart||'premier';
   const learn=sesOf(id).filter(s=>s.cid===id&&s.type==='learn'&&s.done);
   const cls=sesOf(id).filter(s=>s.cid===id&&s.type==='class'&&s.done).concat(S.events.filter(e=>e.cid===id&&e.date&&e.date<t));
   let l=mode==='lecture'?learn:mode==='cours'?(cls.length?cls:learn):learn.concat(cls);
@@ -300,15 +303,40 @@ function occurs(it,date){
     return m%ev===0&&b.getDate()===Math.min(a.getDate(),new Date(b.getFullYear(),b.getMonth()+1,0).getDate())}
   return false;
 }
+/* cours en classe : horaire fixe, jamais « à faire » */
+const isClass=e=>!!(e&&(e.cls||e.edt||e.sk||(e.rec&&e.rec.f==='weekly'&&e.cat==='Études')));
+const KIC={rev:'🔁',mem:'🃏',exo:'✏️',ann:'✏️',err:'✏️',learn:'📘',suite:'📘'};
+const kindIc=i=>i.k==='ch'?'📘 ':i.k==='jn'?'🔁 ':i.k==='ses'?(KIC[i.ty]||'')+' ':i.k==='ev'&&i.cls?'🎓 ':i.k==='rt'?'☀️ ':'';
+/* un travail n'existe qu'une fois. Une « découverte » prévue devient la date et l'heure du chapitre, un cours en classe devient un événement,
+   et les horaires posés suivent toujours leur élément. Appelé à chaque enregistrement : aucune page ne peut diverger. */
+function convertWork(){
+  const slot=(d,k,st,dur)=>{if(st!=null)((S.slots??={})[d]??={})[k]={st,dur}};
+  S.sessions=S.sessions.filter(s=>{
+    if(s.type==='class'){const m=tmin(s.start),sk=s.cid?chSubjKey(s.cid):'';S.events.push({id:'c'+s.id,cls:1,t:'Cours de '+(SUBJ[sk]||'classe')+(s.cid?' · '+chTitle(s.cid):''),type:'event',date:s.date,start:s.start||'',end:m!=null?mt(Math.min(1439,m+(s.dur||60))):'',cat:'Études',notes:s.note||'',cid:s.cid||'',sk,sjn:SUBJ[sk]||'',rec:null});return false}
+    if(s.type!=='learn'||s.done)return true;
+    if(!s.cid||!CHS[s.cid]){s.type='rev';return true}
+    if(stMan(s.cid,'c')){s.type='rev';return true}
+    const d=planned(s.cid);if(d&&d!==s.date&&S.slots&&S.slots[d]&&S.slots[d][s.cid]){s.type='suite';return true}
+    cst(s.cid).d=s.date;slot(s.date,s.cid,tmin(s.start),s.dur||60);return false});
+  if(!S.wkV){S.wkV=1;for(const s of S.sessions)if(s.type==='learn'&&s.cid&&CHS[s.cid]&&!stMan(s.cid,'c')){const x=cst(s.cid);(x.st=x.st||{}).c=1;x.cd=x.cd||s.date}}
+  for(const r of S.routines)if(!(r.steps||[]).length)r.steps=[{id:uid(),t:r.name||'Fait'}];
+  for(const d of Object.keys(S.slots||{}))for(const k of Object.keys(S.slots[d])){let to=d;
+    if(!k.includes(':')){if(CHS[k]&&!stMan(k,'c'))to=planned(k)}
+    else if(k.startsWith('t:')){const x=S.tasks.find(q=>q.id===k.slice(2));if(!x)to='';else if(!(x.rec&&x.rec.f)&&x.status!=='done'){if(!x.date)x.date=d;to=x.date}}
+    else if(k.startsWith('j:')&&S.jmove&&S.jmove[k.slice(2)]&&!S.revdone[k.slice(2)])to=S.jmove[k.slice(2)];
+    if(to===d)continue;const v=S.slots[d][k];delete S.slots[d][k];if(to&&!(S.slots[to]&&S.slots[to][k]))slot(to,k,v.st,v.dur)}}
 function dayItems(date){
   const o=[];
   for(const id of allIds()){if(planned(id)===date)o.push({k:'ch',id,t:chTitle(id),col:chCol(id),done:isDone(id),all:1})}
-  for(const s of S.sessions)if(s.date===date){const st=tmin(s.start);o.push({k:'ses',id:s.id,t:(({learn:'Découverte',class:'Cours',rev:'Révision',mem:'Flashcards',exo:'Exercices',ann:'Annales',err:'Erreurs'})[s.type]||'Séance')+' · '+(s.cid&&CHS[s.cid]?chTitle(s.cid):(s.note||'')),sub:(SESS.find(x=>x[0]===s.type)||[0,'Séance'])[1],col:s.cid&&CHS[s.cid]?chCol(s.cid):colOf('perso'),st,en:st!=null?st+(s.dur||60):null,all:st==null,done:s.done})}
-  for(const e of S.events)if(occurs(e,date))o.push({k:'ev',id:e.id,t:e.t,col:e.sk&&S.set.colors[e.sk]?S.set.colors[e.sk]:catCol(e.cat),st:tmin(e.start),en:e.end?tmin(e.end):(tmin(e.start)!=null?tmin(e.start)+60:null),all:!e.start,sub:e.type==='rdv'?'Rendez-vous':e.type==='pause'?'Pause':'Événement'});
+  for(const s of S.sessions)if(s.date===date){const st=tmin(s.start);o.push({k:'ses',id:s.id,t:sesName(s.type)+' · '+(s.cid&&CHS[s.cid]?chTitle(s.cid):(s.note||'')),ty:s.type,sub:sesName(s.type),col:s.cid&&CHS[s.cid]?chCol(s.cid):colOf('perso'),st,en:st!=null?st+(s.dur||60):null,all:st==null,done:s.done})}
+  for(const e of S.events)if(occurs(e,date))o.push({k:'ev',id:e.id,t:e.t,col:e.sk&&S.set.colors[e.sk]?S.set.colors[e.sk]:catCol(e.cat),st:tmin(e.start),en:e.end?tmin(e.end):(tmin(e.start)!=null?tmin(e.start)+60:null),all:!e.start,cls:isClass(e),sub:isClass(e)?'Cours en classe':e.type==='rdv'?'Rendez-vous':e.type==='pause'?'Pause':'Événement'});
   for(const t of S.tasks)if(t.date&&occurs(t,date)){const dn=t.rec&&t.rec.f?(t.rd&&t.rd[date]):t.status==='done';o.push({k:'task',id:t.id,t:t.t,col:catCol(t.cat),done:!!dn,st:tmin(t.time),en:tmin(t.time)!=null?tmin(t.time)+(t.est||30):null,all:!t.time,sub:'Tâche'})}
   for(const t of S.tasks)if(t.due===date&&t.status!=='done'&&!(t.rec&&t.rec.f)&&t.date!==date)o.push({k:'due',id:t.id,t:'Limite : '+t.t,col:'#e5484d',all:1,sub:'Échéance de tâche'});
   for(const f of(S.fcLog||[]))if(f.date===date&&CHS[f.cid]){const st=tmin(f.start);o.push({k:'fc',id:f.cid,t:'Flashcards · '+chTitle(f.cid),sub:'Flashcards',col:chCol(f.cid),st,en:st+Math.max(15,f.dur||0),done:false})}
   for(const d of S.deadlines)if(d.date===date)o.push({k:'dl',id:d.id,t:d.t,col:'#e5484d',all:1,sub:'Échéance',st:tmin(d.time),en:d.end?tmin(d.end):null,done:d.done,rel:d.rel,ol:1});
+  /* révisions J du jour, regroupées : visibles dans toutes les vues du calendrier */
+  {const t=TODAY(),l=allJ().filter(x=>!x.done&&(date===t?x.due<=t:x.due===date)&&!(S.slots&&S.slots[date]&&S.slots[date]['j:'+x.key]));
+   if(l.length&&date>=t)o.push({k:'jn',id:'jn',n:l.length,t:l.length+' à réviser : '+l.slice(0,4).map(x=>chTitle(x.id)).join(', ')+(l.length>4?'…':''),col:chCol(l[0].id),all:1,sub:'Réviser'})}
   for(const r of S.routines)if(routineOn(r,date))o.push({k:'rt',id:r.id,t:r.name,col:colOf('perso'),all:!r.time,st:tmin(r.time),en:tmin(r.time)!=null?tmin(r.time)+30:null,done:routineDone(r,date),sub:'Routine'});
   const sl=(S.slots&&S.slots[date])||{},used=new Set(),SK={ch:'',task:'t:',ev:'e:',dl:'d:',rt:'r:',ses:'s:'};
   for(const i of o){if(!(i.k in SK))continue;const k=SK[i.k]+i.id,v=sl[k];if(!v)continue;used.add(k);i.st=v.st;i.en=v.st+v.dur;i.all=false;i.slot=k}
@@ -368,7 +396,7 @@ function chRow(id,o={}){
   ${o.move?`<button class="btn sm" data-a="movech" data-id="${id}">Déplacer</button>`:''}</div>`}
 function itemChip(it,date){
   const cls=it.done?'dn':'';const st=it.ol?'':`background:${it.col}`;
-  const act=it.k==='due'?'edittask':it.k==='slot'?(it.id?'fiche':'goday'):it.k==='ch'||it.k==='fc'?'fiche':it.k==='ses'?'editses':it.k==='ev'?'editev':it.k==='task'?'edittask':it.k==='dl'?'editdl':'rtday';
+  const act=it.k==='jn'?'jday':it.k==='due'?'edittask':it.k==='slot'?(it.id?'fiche':'goday'):it.k==='ch'||it.k==='fc'?'fiche':it.k==='ses'?'editses':it.k==='ev'?'editev':it.k==='task'?'edittask':it.k==='dl'?'editdl':'rtday';
   const drag=it.k==='ch'?`draggable="true" data-drag="ch:${it.id}"`:it.k==='task'?`data-drag="t:${it.id}"`:'';
-  return`<button class="chip ${it.ol?'ol':''} ${cls}" style="${st}" data-a="${act}" data-id="${it.id}" data-date="${date}" ${drag} title="${esc(it.t)}">${it.k==='ch'?'<b>'+chCode(it.id)+'</b>':''}${it.st!=null&&!it.all?mt(it.st)+' ':''}${esc(it.t)}</button>`}
+  return`<button class="chip ${it.ol?'ol':''} ${cls}" style="${st}" data-a="${act}" data-id="${it.id}" data-date="${date}" ${drag} title="${esc(it.t)}">${kindIc(it)}${it.k==='ch'?'<b>'+chCode(it.id)+'</b>':''}${it.st!=null&&!it.all?mt(it.st)+' ':''}${esc(it.t)}</button>`}
 

@@ -51,6 +51,9 @@ ACT.more_nav=el=>{
   const r=el.getBoundingClientRect();ctxOpen(r.right,r.bottom,items,'Plus')};
 const st=document.createElement('style');st.textContent=`
 .nav.plus{display:none}
+/* cours en classe : fond clair et bord coloré ; travail à faire : couleur pleine */
+.blk.cls{background:color-mix(in srgb,var(--c) 20%,var(--bg2))!important;border:1px solid color-mix(in srgb,var(--c) 45%,transparent)!important;border-left:5px solid var(--c)!important;color:var(--fg)!important}
+.btn.wzb{height:auto!important;min-height:52px!important;border-radius:14px!important;padding:9px 14px!important;margin:5px 0!important}
 @media(max-width:640px){
  .side .nav.phx{display:none!important}.side .nav.plus{display:flex}
  .side{overflow:visible!important}
