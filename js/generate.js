@@ -182,8 +182,7 @@ window.PERSONALIZE=function(S,profile){
   if(A['7.2']&&(A['7.2']+'').trim())S.tasks.push({id:uid(),t:'Préparer CV et documents pour : '+A['7.2'],desc:'',cat:'Professionnel',prio:2,date:'',time:'',est:60,due:'',status:'todo',goal:'',mand:false,rec:null,rem:null,subs:[],notes:'',rd:{},rep:0});
   /* emplois du temps créés dans le questionnaire (js/edt.js) : appliqués tout de suite */
   if(window.EDT&&A['4.4']&&!Array.isArray(A['4.4']))window.EDT.fromAnswers(S,A['4.4']);
-  /* planning initial : après les cours et les activités, pour en tenir compte */
-  window.SCHEDULE(S,A,!!examDate);
+  /* aucun chapitre n'est daté d'office : la personne choisit ses jours, ou demande « Organiser automatiquement » dans Planning */
   S.moodle=[];S.eco=[];S.objectives=[];
   S.set.showOnline=(A['2.9']||[]).includes('Cours en ligne (Moodle, vidéos)');
   S.set.dyslexiaFree=true;

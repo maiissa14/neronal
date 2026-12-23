@@ -46,14 +46,14 @@ window.drivePush=async function(){
   try{const files=await list(),byName=Object.fromEntries(files.map(f=>[f.name,f.id])),m=meta();
     const state=new Blob([JSON.stringify({app:'espace-revisions',version:1,date:new Date().toISOString(),profile:getProfile(),state:__getState()})],{type:'application/json'});
     m.stateId=await put('state.json',state,byName['state.json']);
-    for(const[id,rec]of await AppFiles.all()){const n='file_'+id;if(byName[n])continue;await put(n,new Blob([rec.blob],{type:rec.type||'application/octet-stream'}));}
+    for(const[id,rec]of await AppFiles.all()){const n='file_'+id,mk=id.startsWith('marks_')?(await rec.blob.text()).slice(0,40)+rec.blob.size:'';if(byName[n]&&(!mk||(m.mk||{})[id]===mk))continue;await put(n,new Blob([rec.blob],{type:rec.type||'application/octet-stream'}),mk?byName[n]:undefined);if(mk)(m.mk??={})[id]=mk}
     m.linked=true;m.last=Date.now();m.dirty=false;m.fp=fp();setMeta(m);setStatus('Sauvegardé dans Google Drive à '+new Date().toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'}))}
   catch(e){setStatus(e.message)}finally{busy=false}};
 /* lecture : renvoie {profile,state,date} et recopie les fichiers */
 window.drivePull=async function(){
   const files=await list(),st=files.find(f=>f.name==='state.json');if(!st)return null;
   const o=JSON.parse(await(await get(st.id)).text());
-  for(const f of files)if(f.name.startsWith('file_')){const id=f.name.slice(5);if(!await AppFiles.get(id))await AppFiles.putId(id,await get(f.id),'')}
+  for(const f of files)if(f.name.startsWith('file_')){const id=f.name.slice(5);if(id.startsWith('marks_')||!await AppFiles.get(id))await AppFiles.putId(id,await get(f.id),'')}
   return o};
 const setStatus=t=>{window.__driveStatus=t;const e=document.getElementById('drvst');if(e)e.textContent=t;try{dbStatus='Drive : '+t.replace(/^Sauvegardé dans Google Drive/,'sauvegardé');setStat(dbStatus)}catch(_){}};
 const fp=()=>{try{const s=JSON.stringify(__getState());let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)>>>0}return h.toString(36)+s.length}catch(e){return''}};

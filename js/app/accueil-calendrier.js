@@ -46,7 +46,7 @@ function dashAlert(t,late,lateT,dl){
   if(lateT.length+due)L.push(`<div><b>${lateT.length+due} tâche(s) en retard</b> ${go('tasks','Voir')}</div>`);
   const ld=window.dayLoad?dayLoad(t):null;if(ld&&ld.max!=null&&ld.need>ld.max+20)L.push(`<div><b>Journée chargée :</b> ${dur(ld.need)} de travail prévu pour ${ld.max?dur(ld.max):'0 min'} disponible <button class="btn sm" data-a="lighten">Alléger</button></div>`);
   const rq=window.revCount?revCount():0;if(rq)L.push(`<div><b>${rq} élément(s) à réviser aujourd’hui</b> ${go('js','Réviser')}</div>`);
-  if(todo)L.push(`<div>${todo} chapitre(s) sans date : ils ne rentrent pas dans ton temps disponible ou restent à placer. ${go('study','Voir')}</div>`);
+  if(todo)L.push(`<div>${todo} chapitre(s) sans date. ${go('study','Choisir les jours')} <button class="btn sm" data-a="smartplan">Proposer un planning</button></div>`);
   return L.length?`<div class="banner dalert">${L.join('')}</div>`:''}
 function vDash(){
   const t=TODAY();const items=dayItems(t);

@@ -20,10 +20,11 @@ const NOEXAM=['Apprendre pour moi','Trouver un stage ou un emploi'];
 const examGoal=()=>!NOEXAM.includes(A['3.1'])||A['2.10r']==='Surtout avant un examen';
 
 /* ---------- définition des questions ---------- */
-/* s:true = présente aussi dans la version courte */
+/* s:1 = posée à la première visite (l'indispensable). Les autres ont une valeur par défaut : elles se règlent dans l'appli,
+   et restent dans Paramètres › « Modifier mes réponses ». */
 const Q=[
 {id:'1.1',s:1,t:'Comment veux-tu qu’on t’appelle ?',type:'text',ph:'Un prénom ou un surnom (facultatif)',hint:'Pour te dire bonjour. Facultatif.'},
-{id:'1.2',s:1,t:'Quelle est ta tranche d’âge ?',type:'single',opts:['Moins de 15 ans','15 à 17 ans','18 à 24 ans','25 ans et plus'],hint:'L’IA est réservée aux 18 ans et plus.'},
+{id:'1.2',s:1,show:()=>EDIT||!A['1.2'],t:'Quelle est ta tranche d’âge ?',type:'single',opts:['Moins de 15 ans','15 à 17 ans','18 à 24 ans','25 ans et plus'],hint:'L’IA est réservée aux 18 ans et plus.'},
 {id:'1.3',s:1,t:'Quelle est ta situation principale ?',type:'single',opts:SIT},
 {id:'1.4',s:1,t:'Quelles parties veux-tu utiliser ?',type:'multi',opts:['Études','Perso','Pro','Sport','Budget'],min:1,def:['Études'],hint:'Tu pourras en ajouter plus tard.'},
 {id:'1.5',t:'Dans quel pays étudies-tu ?',type:'single',opts:['France','Belgique','Suisse','Québec','Maghreb','Autre']},
@@ -50,23 +51,23 @@ const Q=[
 {id:'2.10h',t:'Chaque soir, que veux-tu qu’on te rappelle ?',type:'multi',optsFn:()=>['Faire mes flashcards',...(minor()||P.wantAI==='non'?[]:['Générer mes fiches avec l’IA']),'Écrire mes fiches moi-même'],min:1,def:['Écrire mes fiches moi-même'],show:()=>zone('Études')&&A['2.10g']==='Un rappel chaque soir',hint:'Tu peux en choisir plusieurs.'},
 {id:'2.10e',off:1,t:'Quels jours te reposes-tu ?',type:'multi',opts:['Lundi','Mardi','Mercredi','Jeudi','Vendredi','Samedi','Dimanche'],min:0,max:6,def:[],show:()=>zone('Études'),hint:'Aucun chapitre ni exercice n’est prévu ces jours-là. Tu peux ne rien choisir.'},
 {id:'2.11',t:'As-tu des projets scolaires (exposé, mémoire, projet de groupe) ?',type:'single',opts:['Oui','Non'],show:()=>zone('Études')},
-{id:'3.1',s:1,t:'Quel est ton objectif principal ?',type:'single',opts:['Réussir mon année','Passer un concours','Passer le brevet','Passer le bac','Réussir mes partiels','Obtenir une certification','Apprendre pour moi','Trouver un stage ou un emploi']},
-{id:'3.2',s:1,t:'Quels sont tes prochains examens ou contrôles ?',type:'exam',show:()=>examGoal(),hint:'Le travail est réparti jusqu’à cette date. Facultatif.'},
+{id:'3.1',t:'Quel est ton objectif principal ?',type:'single',opts:['Réussir mon année','Passer un concours','Passer le brevet','Passer le bac','Réussir mes partiels','Obtenir une certification','Apprendre pour moi','Trouver un stage ou un emploi']},
+{id:'3.2',s:1,t:'Quel est ton prochain examen ?',type:'exam',show:()=>examGoal()&&(EDIT||zone('Études')),hint:'Facultatif. Tu pourras en ajouter d’autres dans le calendrier.'},
 {id:'3.3',t:'As-tu d’autres échéances scolaires ? (10 maximum)',type:'list',max:10,fields:[['name','Nom',{ph:'Ex. rendu de dossier'}],['type','Type',{sel:['examen','rendu','oral','candidature']}],['date','Date',{type:'date'}],['time','Heure',{type:'time'}]]},
 {id:'3.4',off:1,t:'Quelle est ton ambition ?',type:'single',opts:['Valider','Avoir un bon résultat','Viser le meilleur classement']},
 {id:'3.5',t:'Quels documents dois-tu préparer ?',type:'multi',opts:['Pièce d’identité','Dossier d’inscription','Convocation','Matériel autorisé (calculatrice…)'],other:true,show:()=>examGoal()},
 {id:'3.6',t:'As-tu d’autres objectifs, en dehors des études ? (10 maximum)',type:'list',max:10,fields:[['name','Objectif',{ph:'Ex. courir 10 km, économiser, lire 12 livres'}],['cat','Catégorie',{sel:['Études','Concours et examens','Santé','Sport','Perso','Pro','Finances','Autre']}]],hint:'Tu pourras en ajouter plus tard.'},
-{id:'4.1',s:1,t:'Combien d’heures peux-tu réviser par jour ?',type:'num2',fields:[['wd','En semaine (0 à 10 h)',3],['we','Le week-end (0 à 10 h)',3]],hint:'Pour ne pas prévoir plus que ce que tu peux faire.'},
-{id:'4.2',s:1,t:'À quel moment es-tu le plus efficace ?',type:'single',opts:['Le matin','L’après-midi','Le soir','Ça dépend']},
+{id:'4.1',t:'Combien d’heures peux-tu réviser par jour ?',type:'num2',fields:[['wd','En semaine (0 à 10 h)',3],['we','Le week-end (0 à 10 h)',3]],hint:'Pour ne pas prévoir plus que ce que tu peux faire.'},
+{id:'4.2',t:'À quel moment es-tu le plus efficace ?',type:'single',opts:['Le matin','L’après-midi','Le soir','Ça dépend']},
 {id:'4.3',t:'À quelle heure te lèves-tu et te couches-tu ?',type:'time2',fields:[['wake','Lever','07:00'],['sleep','Coucher','23:00']]},
 {id:'4.4',t:'Quels sont tes cours fixes de la semaine ?',type:'edt',hint:'Crée ton emploi du temps et sa période, puis place tes cours : la matière, puis le type (cours, TD, révision…). Un deuxième (Semestre 2…) peut copier le premier.'},
 {id:'4.5',t:'Quels jours te reposes-tu ?',type:'multi',opts:[...DAYS_ORDER,'Aucun'],exclusive:'Aucun',hint:'Rien n’est prévu ces jours-là.'},
 {id:'4.6',t:'Combien de temps dure une séance de révision ?',type:'single',opts:['25 min','45 min','60 min','90 min'],def:'60 min'},
-{id:'4.7',s:1,t:'Quelles sont tes vacances ?',type:'vac',show:()=>zone('Études'),hint:'On te propose les dates de ta zone, tu vérifies et tu modifies. Ajoute aussi un voyage ou un stage : rien n’est prévu ces jours-là. Tu pourras tout changer dans Paramètres.'},
-{id:'5.1',s:1,t:'Quelle méthode de révision veux-tu ?',type:'single',opts:['Méthode des J (J1, J3, J5, J7, J10, J14, J30, J60, J90)','Espacement classique (J1, J3, J7, J14, J30)','Aucune révision automatique','Choisis pour moi'],def:'Choisis pour moi',hint:'« Choisis pour moi » : espacement classique si ton examen est dans moins de 3 mois, méthode des J sinon.'},
+{id:'4.7',t:'Quelles sont tes vacances ?',type:'vac',show:()=>zone('Études'),hint:'On te propose les dates de ta zone, tu vérifies et tu modifies. Ajoute aussi un voyage ou un stage : rien n’est prévu ces jours-là. Tu pourras tout changer dans Paramètres.'},
+{id:'5.1',t:'Quelle méthode de révision veux-tu ?',type:'single',opts:['Méthode des J (J1, J3, J5, J7, J10, J14, J30, J60, J90)','Espacement classique (J1, J3, J7, J14, J30)','Aucune révision automatique','Choisis pour moi'],def:'Choisis pour moi',hint:'« Choisis pour moi » : espacement classique si ton examen est dans moins de 3 mois, méthode des J sinon.'},
 {id:'5.1b',t:'À partir de quand compter les J ?',type:'single',opts:['De ma première lecture du cours (J0)','Du cours en présentiel','Du premier des deux'],def:'Du premier des deux',show:()=>A['5.1']!=='Aucune révision automatique',hint:'Les J se rattachent à un chapitre, jamais à un créneau d’emploi du temps.'},
 {id:'5.1c',t:'Veux-tu aussi des J pour tes exercices ?',type:'single',opts:['Oui','Non'],def:'Oui',show:()=>A['5.1']!=='Aucune révision automatique'},
-{id:'5.2',s:1,t:'Veux-tu utiliser des flashcards ?',type:'single',opts:['Oui','Non','Plus tard'],def:'Oui'},
+{id:'5.2',t:'Veux-tu utiliser des flashcards ?',type:'single',opts:['Oui','Non','Plus tard'],def:'Oui'},
 {id:'2.10d',th:'5',t:'Combien de flashcards veux-tu réviser ?',type:'single',opts:['Aucune','10 par jour','20 par jour','30 par jour','40 par jour','50 par semaine','100 par semaine','200 par semaine'],show:()=>zone('Études')&&A['5.2']!=='Non'&&A['5.2']!=='Plus tard'},
 {id:'5.3',off:1,t:'Fais-tu des fiches de synthèse ?',type:'single',opts:['Oui, en texte ou Markdown','Oui, à la main','Non'],show:()=>P.subjects.some(s=>s.type==='calc')},
 {id:'5.4',t:'Quelles routines veux-tu suivre ?',type:'multi',opts:['Réveil','Sport','Lecture','Respiration ou méditation','Révision du soir','Préparer le sac','Coucher'],hint:'Avec des horaires par défaut, modifiables.'},
@@ -81,7 +82,7 @@ const Q=[
 {id:'6.5',off:1,t:'À quelle heure veux-tu te coucher ?',type:'single',opts:['21:30','22:00','22:30','23:00','23:30','00:00','00:30'],def:'23:00',show:()=>/^Oui/.test(A['6.4']||'')},
 {id:'6.6',off:1,t:'À quelle heure veux-tu te lever ?',type:'single',opts:['05:30','06:00','06:30','07:00','07:30','08:00','08:30','09:00'],def:'07:00',show:()=>/^Oui/.test(A['6.4']||''),hint:'La durée de sommeil visée se calcule toute seule (une nuit de 7 à 9 heures convient à la plupart des adultes, un peu plus pour les adolescents).'},
 {id:'6.3',off:1,t:'Quel est ton objectif perso du moment ?',type:'text',ph:'Une phrase (facultatif)',show:()=>zone('Perso')},
-{id:'7.1',s:1,t:'Quelle est ta situation professionnelle ?',type:'single',opts:['Aucune pour l’instant','Je cherche un stage','Stage en cours','Alternance','Job étudiant','Emploi','Indépendant'],show:()=>zone('Pro')},
+{id:'7.1',t:'Quelle est ta situation professionnelle ?',type:'single',opts:['Aucune pour l’instant','Je cherche un stage','Stage en cours','Alternance','Job étudiant','Emploi','Indépendant'],show:()=>zone('Pro')},
 {id:'7.2',t:'Quel poste ou secteur vises-tu ?',type:'text',ph:'Un à trois intitulés',show:()=>zone('Pro')&&/cherche|Alternance|Emploi/.test(A['7.1']||'')},
 {id:'7.3',off:1,t:'Veux-tu suivre tes candidatures dans l’appli ?',type:'single',opts:['Oui','Non'],show:()=>zone('Pro')&&/cherche/.test(A['7.1']||'')},
 {id:'8.1',s:1,t:'Quel thème et quelle couleur d’accent ?',type:'theme'},
@@ -90,10 +91,10 @@ const Q=[
 {id:'8.4',t:'Quelle couleur pour chaque matière ?',type:'subjcol',show:()=>P.subjects.length>0,hint:'Change celles que tu veux.'},
 {id:'8.5',t:'Quelle taille de texte et quel contraste ?',type:'single',opts:['Normal','Grand','Contraste élevé'],def:'Normal',g:'look'},
 {id:'8.6',t:'Par quelle page veux-tu commencer ?',type:'single',opts:['Tableau de bord','Calendrier','Études'],def:'Tableau de bord'},
-{id:'10.1',s:1,t:'Veux-tu un rappel pour sauvegarder tes données ?',type:'single',opts:['Chaque semaine','Chaque mois','Non'],def:'Chaque semaine',show:()=>P.storage!=='drive',hint:'Un fichier de sauvegarde te protège si tu vides ton navigateur.'}
+{id:'10.1',t:'Veux-tu un rappel pour sauvegarder tes données ?',type:'single',opts:['Chaque semaine','Chaque mois','Non'],def:'Chaque semaine',show:()=>P.storage!=='drive',hint:'Un fichier de sauvegarde te protège si tu vides ton navigateur.'}
 ];
 const themeOf=q=>q.th||q.id.split('.')[0];
-const visibleQs=th=>Q.filter(q=>!q.off&&themeOf(q)===th&&(P.mode==='C'||q.s)&&(!q.show||q.show()));
+const visibleQs=th=>Q.filter(q=>!q.off&&themeOf(q)===th&&(EDIT||q.s)&&(!q.show||q.show()));
 const steps=()=>THEMES.filter(t=>visibleQs(t[0]).length);
 
 /* ---------- styles ---------- */
@@ -342,15 +343,17 @@ function finalizeSubjects(){
     for(const s of P.subjects){const key=Object.keys(pp).find(k=>k.toLowerCase()===s.name.toLowerCase());s.chapters=key?pp[key]:[]}
     for(const k of Object.keys(pp))if(!P.subjects.some(s=>s.name.toLowerCase()===k.toLowerCase()))P.subjects.push({name:k,type:'autre',chapters:pp[k]})}
   else if(m!=='Utiliser le programme type de ma filière'&&!EDIT)P.subjects.forEach(s=>s.chapters=[]);
-  if(P.mode==='S'||!A['2.4'])P.subjects.forEach(s=>{s.type=s.type||'autre'});
+  if(!A['2.4'])P.subjects.forEach(s=>{s.type=s.type||'autre'});
   P.subjects.forEach(s=>{delete s._askType});
   deriveAnswers()}
 /* Réponses déduites des autres (questions fusionnées ou retirées du parcours) */
+const goalGuess=()=>{const l=(A['2.1']||'').toLowerCase(),k=sitKey();return !zone('Études')?'Apprendre pour moi':k==='prepa'?'Passer un concours':/terminale/.test(l)?'Passer le bac':/3e|troisi/.test(l)&&/coll/.test(l)?'Passer le brevet':k==='univ'?'Réussir mes partiels':'Réussir mon année'};
 function deriveAnswers(){
+  if(A['3.1']==null&&!EDIT)A['3.1']=goalGuess();
   if(A['3.1']==='Passer un concours')A['1.7']='Oui';else if(A['1.7']==null)A['1.7']='Non';
   if(Array.isArray(A['4.5']))A['2.10e']=A['4.5'].filter(x=>x!=='Aucun');
   const t=A['4.3']||{};if(t.sleep)A['6.5']=t.sleep;if(t.wake)A['6.6']=t.wake;
-  if(A['10.1']==null&&P.storage==='drive')A['10.1']='Chaque mois'}
+  if(A['10.1']==null&&!EDIT)A['10.1']=P.storage==='drive'?'Chaque mois':'Chaque semaine'}
 
 /* ---------- écrans ---------- */
 function shell(...kids){NAV={};root.classList.remove('intro');root.replaceChildren($h('div',{class:'w'},...kids));root.scrollTop=0;root.firstChild.classList.add('from-r')}
@@ -402,16 +405,14 @@ function aiChoice(){
    $h('div',{class:'nav'},$h('button',{class:'btn',onclick:storageChoice},'‹ Retour')))}
 function welcome(){
   shell($h('h1',{},'Ton espace, à ta façon'),
-   $h('p',{class:'lead mu'},'Quelques questions, une par page : on glisse pour avancer. L’appli se prépare ensuite pour toi.'),
+   $h('p',{class:'lead mu'},'Quelques questions rapides pour préparer tes matières. Le planning, les révisions et le reste se règlent ensuite, directement dans l’appli.'),
    (P.storage==='drive'
      ?$h('div',{class:'ok'},$h('b',{},'Sauvegarde Google Drive. '),'Tu te connecteras à la fin, si tu veux.')
      :$h('div',{class:'warn'},$h('b',{},'Sans sauvegarde. '),'Pense à exporter un fichier de temps en temps.')),
    more(P.storage==='drive'
      ?'Tes données restent d’abord dans ton navigateur. Une fois connecté à Google, une copie privée est gardée dans un dossier caché de ton Drive que seule cette appli peut ouvrir. Il n’y a aucun serveur : nous ne recevons rien. On ne te demande ni nom de famille, ni école, ni ville.'
      :'Tout est gardé dans ton navigateur, sur cet appareil, sans compte ni serveur. Si tu vides l’historique, si tu changes d’appareil ou si Safari efface un site peu visité, tes données disparaissent. L’export se fait dans Paramètres, et tu peux activer la sauvegarde Google plus tard dans « Mon compte ».'),
-   $h('div',{class:'modes'},
-     $h('button',{class:'mode',onclick:()=>{P.mode='S';next(0)}},$h('b',{},'Version courte'),$h('span',{},'2 à 3 minutes. Le reste est réglé par défaut.')),
-     $h('button',{class:'mode pri',onclick:()=>{P.mode='C';next(0)}},$h('b',{},'Version complète'),$h('span',{},'Rythme, routines, sommeil, apparence. Tout se passe.'))),
+   $h('div',{class:'modes',style:'grid-template-columns:1fr'},$h('button',{class:'mode pri',onclick:()=>next(0)},$h('b',{},'Commencer'),$h('span',{},'Environ une minute.'))),
    $h('div',{class:'q',style:'margin-top:18px'},$h('b',{},'Tu as déjà un espace ? '),$h('span',{class:'mu'},'Restaure ta sauvegarde.'),
      $h('div',{class:'row',style:'margin-top:8px'},$h('label',{class:'btn'},'Restaurer un fichier',$h('input',{type:'file',accept:'.json,application/json',hidden:true,onchange:restoreFile})),
        window.driveEnabled&&driveEnabled()&&!under15()?$h('button',{class:'btn',onclick:restoreDrive},'Restaurer depuis Google Drive'):null),$h('div',{class:'mu',id:'obrmsg'})),
@@ -502,11 +503,11 @@ function recap(){
   const li=(a,b)=>b?$h('li',{},$h('b',{},a+' : '),b):null;
   shell($h('div',{class:'bar'},$h('i',{style:'width:92%'})),$h('h2',{},EDIT?'Tes réponses modifiées':'Voici ce qu’on a préparé pour toi'),
    $h('div',{class:'q'},$h('ul',{},
-     li('Prénom',A['1.1']),li('Matières',P.subjects.map(s=>s.name).join(', ')||'aucune pour l’instant'),li('Chapitres',nCh?nCh+' chapitres répartis dans le planning':'à ajouter toi-même'),
-     li('Objectif',A['3.1']),li('Échéance',(A['3.2']&&A['3.2'].name)?A['3.2'].name+(A['3.2'].date?' le '+A['3.2'].date:' (date à vérifier)'):''),
+     li('Prénom',A['1.1']),li('Matières',P.subjects.map(s=>s.name).join(', ')||'aucune pour l’instant'),li('Chapitres',nCh?nCh+' chapitres prêts, à planifier quand tu veux':'à ajouter toi-même'),
+     EDIT?li('Objectif',A['3.1']):null,li('Échéance',(A['3.2']&&A['3.2'].name)?A['3.2'].name+(A['3.2'].date?' le '+A['3.2'].date:' (date à vérifier)'):''),
      li('Parties',(A['1.4']||[]).join(', ')),li('Thème',A['8.1']||'Sombre'),
      li('Rappel de sauvegarde',A['10.1']||''))),
-   $h('p',{class:'mu'},EDIT?'Rien n’est effacé : tes matières, chapitres, tâches, flashcards et fichiers sont gardés. Seuls les changements de tes réponses sont appliqués (nouvelles matières, nouveaux chapitres, objectif, rythme, apparence…).':'Tout est modifiable dans Paramètres. Le planning est une première proposition : tu peux déplacer chaque chapitre.'),
+   $h('p',{class:'mu'},EDIT?'Rien n’est effacé : tes matières, chapitres, tâches, flashcards et fichiers sont gardés. Seuls les changements de tes réponses sont appliqués (nouvelles matières, nouveaux chapitres, objectif, rythme, apparence…).':'Tout est modifiable dans Paramètres. Aucun chapitre n’est daté à ta place : tu choisis les jours dans Planning, ou tu demandes une proposition.'),
    $h('div',{class:'nav'},$h('button',{class:'btn',onclick:()=>EDIT?editMenu():go(-1)},EDIT?'‹ Sections':'‹ Retour'),
      EDIT?$h('button',{class:'btn',onclick:()=>{root.remove();sessionStorage.removeItem('ob_draft')}},'Annuler'):null,
      $h('button',{class:'btn pri',onclick:EDIT?applyEdit:create},EDIT?'Enregistrer les changements':'Créer mon espace')))}
@@ -573,7 +574,7 @@ function aiKeyEarly(){
 /* ---------- étape finale : IA ---------- */
 function aiStep(){
   const o=$h('div',{id:'ob'});document.body.append(o);root=o;
-  const C=P.mode==='C';
+  const C=false;
   const consent=$h('input',{type:'checkbox',id:'obc'}),keyI=$h('input',{type:'password',placeholder:'Colle ta clé ici (commence souvent par AIza…)',autocomplete:'off',style:'width:100%'}),msg=$h('div',{class:'mu'});
   const tone=$h('select',{},['doux','neutre','strict'].map(x=>$h('option',{},x))),len=$h('select',{},['courte','détaillée'].map(x=>$h('option',{},x))),vous=$h('select',{},['Tu','Vous'].map(x=>$h('option',{},x))),know=$h('input',{type:'text',placeholder:'Ex. je préfère les maths le matin (pas de données sensibles)'});
   const test=async()=>{

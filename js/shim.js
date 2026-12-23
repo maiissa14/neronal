@@ -195,7 +195,7 @@ window.buildBackup=async function(){
   const files={};let size=0;
   /* seuls les fichiers encore utilisés partent dans la sauvegarde */
   const used=JSON.stringify(window.__getState());
-  for(const[id,rec]of await Files.all()){if(!used.includes('/_blob/'+id))continue;size+=rec.blob.size;files[id]={name:rec.name,type:rec.type,b64:await b64(rec.blob)}}
+  for(const[id,rec]of await Files.all()){if(!used.includes('/_blob/'+id.replace(/^marks_/,'')))continue;/* marks_… : surlignages et signets du lecteur */size+=rec.blob.size;files[id]={name:rec.name,type:rec.type,b64:await b64(rec.blob)}}
   return{app:'espace-revisions',version:1,date:new Date().toISOString(),profile:getProfile(),state:window.__getState(),files}};
 window.restoreBackup=async function(o){
   if(!o||o.app!=='espace-revisions'||!o.state)throw new Error('Fichier de sauvegarde invalide');
