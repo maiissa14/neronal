@@ -226,7 +226,13 @@ const allIds=()=>once('ids',()=>Object.keys(CHS).filter(id=>!isRemoved(id))).sli
 const stMan=(id,k)=>!!(S.cs[id]&&S.cs[id].st&&S.cs[id].st[k]);
 const stOf=(id,k)=>{if(k==='e'&&resList(id).length)return resList(id).every(exDone);
  if(k==='v'){const v=reviewsOf(id).filter(x=>x.d<=14);return stMan(id,'c')&&v.length>0&&v.every(x=>x.done)&&(!resList(id).length||exJ().filter(x=>x.id===id&&x.done).length>=3)}
+ if(k==='m')return masteryOf(id)>=4;
  return stMan(id,k)};
+/* une seule échelle : 0 à 5, calculée d'après le travail fait, sauf si la personne choisit elle-même */
+function masteryAuto(id){return once('m'+id,()=>{if(!stMan(id,'c'))return 0;const p=[],avg=l=>l.length&&p.push(l.filter(Boolean).length/l.length);
+ avg(resList(id).map(exDone));avg(reviewsOf(id).filter(r=>r.d<=14).map(r=>r.done));avg(((S.cards||{})[id]||[]).map(c=>c.st===3));
+ return p.length?1+Math.round(4*p.reduce((a,b)=>a+b,0)/p.length):1})}
+const masteryOf=id=>{const x=S.cs[id]||{};return +x.m||(x.st&&x.st.m?5:masteryAuto(id))};
 const isDone=id=>stOf(id,'c');
 const planned=id=>S.cs[id]&&S.cs[id].d||'';
 function goalsOf(id){
@@ -354,7 +360,7 @@ const cdown=d=>{const n=diff(TODAY(),d);return n===0?'aujourd’hui':n===1?'dema
 function chk(on,act,id,cls=''){return`<button class="chk ${on?'on':''} ${cls}" data-a="${act}" data-id="${esc(id)}" aria-label="cocher">${CHK}</button>`}
 function chRow(id,o={}){
   const[rd,rt]=chProgress(id);const p=planned(id);const late=p&&p<TODAY()&&!isDone(id);
-  const m=(S.cs[id]&&S.cs[id].m)||0;
+  const m=masteryOf(id);
   return`<div class="li ${isDone(id)?'done':''}">${chk(isDone(id),'togc',id)}<span class="cid" style="background:${chCol(id)}">${chCode(id)}</span>
   <button class="tt btn ghost" style="text-align:left;padding:2px 4px" data-a="fiche" data-id="${id}">${esc(chTitle(id))}</button>
   ${o.nodate?'':`<span class="tag ${late?'late':''}">${p?fmt(p):'non planifié'}</span>`}

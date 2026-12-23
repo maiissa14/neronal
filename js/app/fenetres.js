@@ -11,7 +11,7 @@ function fiche(id){
   <input type="text" value="${esc(chTitle(id))}" data-c="ctitle" data-id="${id}" style="width:100%;font-size:20px;font-weight:650;margin:8px 0">
   <div class="grid g2">
    <div>${fld('Date prévue',`<div class="row nw"><input type="date" value="${planned(id)}" data-c="cdate" data-id="${id}" class="grow"><button class="btn sm" data-a="unplan" data-id="${id}">Retirer</button></div>`)}</div>
-   <div>${fld('Maîtrise (0 à 5)',sel('m',[0,1,2,3,4,5],x.m||0,`data-c="mast" data-id="${id}"`))}</div>
+   <div>${fld('Maîtrise (0 à 5)',sel('m',[[0,'Automatique : '+masteryAuto(id)+'/5'],...[1,2,3,4,5].map(n=>[n,n+'/5 (choisi par toi)'])],x.m||(x.st&&x.st.m?5:0),`data-c="mast" data-id="${id}"`))}</div>
    <div>${fld('Méthode de révision',sel('meth',S.set.methods.map(m=>[m.id,m.name]),x.meth||S.set.method,`data-c="cmeth" data-id="${id}"`))}</div>
    <div>${fld('Matière',sel('subj',[...xSubj()],chSubjKey(id),`data-c="csubj" data-id="${id}"`))}</div></div>
   <h3 style="margin-top:12px">Cours et fichiers</h3>${files(id)||'<div class="mut">Aucun fichier pour ce chapitre.</div>'}<div class="row" style="margin-top:6px;flex-wrap:wrap">${upl(id,'+ Ajouter un fichier')}<button class="btn sm" data-a="resopen" data-id="${id}">Ouvrir le dossier</button><button class="btn sm" onclick="ankiGo('${id}')">Créer des flashcards</button></div>

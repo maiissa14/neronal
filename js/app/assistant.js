@@ -14,17 +14,17 @@ function analyze(kind){
     const late=allIds().filter(id=>planned(id)&&planned(id)<t&&!isDone(id)).sort((a,b)=>planned(a)<planned(b)?-1:1);
     // place on days with free capacity starting today
     const load={};allIds().forEach(id=>{const d=planned(id);if(d&&d>=t)load[d]=(load[d]||0)+1});
-    let d=t;const full=x=>(load[x]||0)>=PLAN.cap(S,x)||isPause(x);
-    for(const id of late){for(let i=0;i<800&&full(d);i++)d=addD(d,1);if(full(d))break;load[d]=(load[d]||0)+1;ch.push({k:'chdate',id,to:d})}
+    let d=t;const cx=PLAN.ctx(S),full=x=>isPause(x)||(load[x]||0)>=PLAN.cap(S,x,cx);
+    for(const id of late){for(let i=0;i<800&&full(d);i++)d=addD(d,1);if(full(d))break;load[d]=(load[d]||0)+1;PLAN.add(cx,S,d);ch.push({k:'chdate',id,to:d})}
     note=late.length?`${late.length} chapitre(s) placés sur les premiers jours qui ont de la place selon ton temps disponible (${S.set.perDay} par jour au plus). Les chapitres déjà planifiés ne bougent pas.`:'Aucun chapitre en retard.';
   }else if(kind==='over'){
     title='Alléger les journées chargées';
     const by={};allIds().forEach(id=>{const d=planned(id);if(d&&d>=t&&!isDone(id))(by[d]=by[d]||[]).push(id)});
-    const load={};Object.keys(by).forEach(d=>load[d]=by[d].length);
+    const cx=PLAN.ctx(S),load={};Object.keys(by).forEach(d=>load[d]=by[d].length);
     for(const d of Object.keys(by).sort()){
-      while(by[d].length>PLAN.cap(S,d)){let x=addD(d,1);for(let i=0;i<800&&((load[x]||0)>=PLAN.cap(S,x)||isPause(x));i++)x=addD(x,1);if((load[x]||0)>=PLAN.cap(S,x))break;const id=by[d].pop();load[d]--;load[x]=(load[x]||0)+1;(by[x]=by[x]||[]).push(id);ch.push({k:'chdate',id,to:x})}
+      while(by[d].length>PLAN.cap(S,d,cx)){let x=addD(d,1);for(let i=0;i<800&&(isPause(x)||(load[x]||0)>=PLAN.cap(S,x,cx));i++)x=addD(x,1);if(isPause(x)||(load[x]||0)>=PLAN.cap(S,x,cx))break;const id=by[d].pop();load[d]--;load[x]=(load[x]||0)+1;(by[x]=by[x]||[]).push(id);ch.push({k:'chdate',id,to:x})}
     }
-    note=ch.length?`${ch.length} chapitre(s) déplacés vers le premier jour avec de la place.`:'Aucune journée ne dépasse ton objectif.';
+    note=ch.length?`${ch.length} chapitre(s) déplacés vers le premier jour avec de la place.`:'Aucune journée ne dépasse ton temps disponible.';
   }else if(kind==='neglect'){
     title='Matières délaissées';
     const rows=SUBJ_ORDER.slice(0,4).map(g=>{const p=progress(id=>CHS[id].s===g);const mins=S.sessions.filter(s=>s.done&&s.cid&&CHS[s.cid]&&CHS[s.cid].s===g&&s.date>=addD(t,-14)).reduce((a,s)=>a+(s.real||s.dur||0),0);return{g,p:pct(p.done,p.n),mins}});
@@ -40,6 +40,7 @@ function applyProp(){
   const sel=PROP.ch.filter(c=>c.on);
   mut(()=>{sel.forEach(c=>{
     if(c.k==='chdate'&&CHS[c.id])cst(c.id).d=c.to;
+    else if(c.k==='taskdate'){const x=S.tasks.find(q=>q.id===c.id);if(x){if(x.date)x.rep=(x.rep||0)+1;x.date=c.to}}
     else if(c.k==='task')S.tasks.push(newTask({t:c.t,date:c.date,est:c.est||30,time:c.time||'',cat:c.cat||'Études'}));
     else if(c.k==='event')S.events.push({id:uid(),t:c.t,type:'event',date:c.date,start:c.start||'',end:c.end||'',cat:'Études',notes:''});
     else if(c.k==='deadline')S.deadlines.push({id:uid(),t:c.t,date:c.date,time:'',end:'',rel:'estimated',goal:'',notes:'',cat:'Études'});
@@ -50,7 +51,7 @@ function applyProp(){
 function propHTML(){
   if(!PROP)return'';
   return`<div class="card" style="margin-top:12px"><h2>${esc(PROP.title||'Proposition')}</h2><div class="mut" style="white-space:pre-wrap">${esc(PROP.note)}</div>
-  ${PROP.ch.map((c,i)=>`<label class="li" style="cursor:pointer"><input type="checkbox" data-c="propsel" data-i="${i}" ${c.on?'checked':''}><span class="tt">${c.k==='chdate'?`<span class="cid" style="background:${chCol(c.id)}">${chCode(c.id)}</span> ${esc(chTitle(c.id))} : ${planned(c.id)?fmt(planned(c.id)):'non planifié'} → <b>${fmt(c.to)}</b>`:c.k==='mem'?'Retenir : '+esc(c.t):(c.k==='task'?'Tâche':c.k==='event'?'Événement':'Échéance')+' : '+esc(c.t)+' · '+fmt(c.date)}</span></label>`).join('')}
+  ${PROP.ch.map((c,i)=>`<label class="li" style="cursor:pointer"><input type="checkbox" data-c="propsel" data-i="${i}" ${c.on?'checked':''}><span class="tt">${c.k==='chdate'?`<span class="cid" style="background:${chCol(c.id)}">${chCode(c.id)}</span> ${esc(chTitle(c.id))} : ${planned(c.id)?fmt(planned(c.id)):'non planifié'} → <b>${fmt(c.to)}</b>`:c.k==='taskdate'?'Tâche : '+esc((S.tasks.find(q=>q.id===c.id)||{}).t||'')+' → <b>'+fmt(c.to)+'</b>'+(c.why?' <span class="tag">'+esc(c.why)+'</span>':''):c.k==='mem'?'Retenir : '+esc(c.t):(c.k==='task'?'Tâche':c.k==='event'?'Événement':'Échéance')+' : '+esc(c.t)+' · '+fmt(c.date)}</span></label>`).join('')}
   <div class="row" style="margin-top:12px">${PROP.ch.length?'<button class="btn pri" data-a="propok">Appliquer la sélection</button>':''}<button class="btn" data-a="propno">${PROP.ch.length?'Refuser':'Fermer'}</button></div></div>`}
 function chatHTML(){
   return`<div class="chat" id="chat">${S.chat.filter(m=>!m.live||CHATBUSY).slice(-30).map((m,i,L)=>`<div class="msg ${m.r==='u'?'u':'a'}${m.live?' live':''}">${esc(m.t)}${m.retry&&i===L.length-1?`<div style="margin-top:6px"><button class="btn sm" data-a="chatretry">Réessayer</button></div>`:''}</div>`).join('')||'<div class="mut sm">Pose une question ou demande une réorganisation. Je propose, tu valides : rien ne change sans ton accord.</div>'}${CHATBUSY?'<div class="msg a">…</div>':''}</div>

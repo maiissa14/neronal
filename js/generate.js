@@ -11,17 +11,40 @@ const uid=()=>Math.random().toString(36).slice(2,9)+Date.now().toString(36).slic
 const DAYS=['Dimanche','Lundi','Mardi','Mercredi','Jeudi','Vendredi','Samedi'];
 const hexOk=v=>/^#[0-9a-f]{6}$/i.test(v||'');
 
-/* Capacité réelle d'un jour : heures disponibles (semaine ou week-end), objectif de chapitres par jour, et objectif par semaine. */
+/* Temps réel d'un jour, en minutes : heures de révision annoncées, sans dépasser ce que laissent les cours et rendez-vous,
+   moins ce qui est déjà pris (révisions dues, flashcards, exercices, tâches d'études datées). Le reste sert aux chapitres. */
 window.PLAN={
  hours(S,d){const we=dow(d)===0||dow(d)===6,h=we?S.set.hWe:S.set.hWd;return h==null||h===''?null:+h},
- cap(S,d){const per=Math.max(1,+S.set.perDay||1),h=this.hours(S,d);if(h==null)return per;if(h<=0)return 0;return Math.min(per,Math.max(1,Math.floor(h*60/(S.set.chapMin||60))))},
+ min(t){const m=/^(\d{1,2}):(\d{2})/.exec(t||'');return m?+m[1]*60+ +m[2]:null},
+ days(S){const m=(S.set.methods||[]).find(x=>x.id===S.set.method);return m?m.days:[]},
+ /* révisions attendues par date : celles déjà connues, et celles que feront naître les chapitres planifiés */
+ ctx(S){const t=iso(new Date()),c={rv:{}};
+  if(typeof allJ==='function'&&window.__getState&&S===window.__getState())for(const x of allJ())if(!x.done){const d=x.due<t?t:x.due;c.rv[d]=(c.rv[d]||0)+1}
+  for(const x of Object.values(S.cs))if(x.d&&x.d>=t&&!(x.st&&x.st.c))this.add(c,S,x.d);
+  return c},
+ add(c,S,d){for(const j of this.days(S)){const k=addD(d,j);c.rv[k]=(c.rv[k]||0)+1}},
+ study(S,d,c){const rm=+S.set.revMin||10,w=dow(d);let n=((c&&c.rv[d])||0)*rm+((S.set.rhythm||{}).fc||0)/2;
+  for(const x of S.subjects||[])if(x.exo!==false&&(x.exoDays||[]).includes(w))n+=(x.exoN||(S.set.rhythm||{}).exoN||2)*20;
+  for(const t of S.tasks||[])if(!t.mg&&t.cat==='Études'&&t.status!=='done'&&t.date&&occurs(t,d))n+=+t.est||30;
+  return n},
+ /* temps libre hors sommeil, repas et trajets, cours, rendez-vous et tâches non scolaires */
+ free(S,d){const sl=S.set.sleep||{},w0=this.min(sl.wake)??420;let w1=this.min(sl.bed)??1380;if(w1<=w0)w1+=1440;const now=new Date(),t0=d===iso(now)?Math.max(w0,now.getHours()*60+now.getMinutes()):w0;/* aujourd'hui : seulement ce qui reste */
+  let n=Math.max(0,w1-t0)*(w1-w0-150)/(w1-w0);
+  for(const e of S.events||[]){const a=this.min(e.start);if(a!=null&&occurs(e,d))n-=Math.max(0,(this.min(e.end)??a+60)-Math.max(a,t0))}
+  for(const t of S.tasks||[])if(t.cat!=='Études'&&t.status!=='done'&&t.date&&occurs(t,d))n-=+t.est||30;
+  return Math.max(0,n)},
+ left(S,d,c){const h=this.hours(S,d);return h==null?null:Math.min(h*60,this.free(S,d))-this.study(S,d,c)},
+ cap(S,d,c){const per=Math.max(1,+S.set.perDay||1),h=this.hours(S,d);if(h==null)return per;if(h<=0)return 0;
+  const m=S.set.chapMin||60,l=this.left(S,d,c||this.ctx(S)),n=Math.floor(l/m);return Math.min(per,Math.max(0,n||(l>=Math.min(m,h*60)/2?1:0)))},
  /* places libres, jour par jour, sans dépasser la capacité ; load = chapitres déjà posés par date */
- slots(S,from,end,isOff,load){const out=[],week={},byWeek=S.set.chapRhythm==='semaine'?Math.max(1,+S.set.perWeek||5):Infinity;
+ slots(S,from,end,isOff,load){const out=[],week={},c=this.ctx(S),byWeek=S.set.chapRhythm==='semaine'?Math.max(1,+S.set.perWeek||5):Infinity;
   const monday=d=>addD(d,-((dow(d)+6)%7));
   for(const d in load){const m=monday(d);week[m]=(week[m]||0)+load[d]}
-  for(let d=from,i=0;d<=end&&i<800;d=addD(d,1),i++){if(isOff(d))continue;const m=monday(d);
-   for(let n=load[d]||0;n<this.cap(S,d)&&(week[m]||0)<byWeek;n++){out.push(d);week[m]=(week[m]||0)+1}}
-  return out}};
+  for(let d=from,i=0;d<=end&&i<800;d=addD(d,1),i++){if(isOff(d))continue;const m=monday(d),cap=this.cap(S,d,c);
+   for(let n=load[d]||0;n<cap&&(week[m]||0)<byWeek;n++){out.push(d);week[m]=(week[m]||0)+1;this.add(c,S,d)}}
+  return out},
+ /* urgence d'un objectif : sa prochaine échéance, puis sa priorité */
+ goal(S,ids){const t=iso(new Date());let due='9999-12-31',prio=0;for(const id of ids||[]){const g=(S.goals||[]).find(x=>x.id===id);if(!g||g.done)continue;prio=Math.max(prio,+g.prio||0);for(const d of S.deadlines||[])if(d.goal===id&&!d.done&&d.date>=t&&d.date<due)due=d.date}return{due,prio}}};
 
 /* Répartit les chapitres sans date : tour de rôle entre matières, jours de repos et périodes bloquées évités.
    Avec une échéance, le travail est étalé jusqu'à la date. Ce qui ne rentre pas reste « non planifié » (signalé à l'accueil). */
@@ -33,9 +56,11 @@ window.SCHEDULE=function(S,A,spread){
   const isOff=d=>rest.has(dow(d))||blocked.some(b=>d>=b.from&&d<=b.to);
   const subs=S.subjects.map(x=>x.k);
   const todo=S.custom.filter(c=>!(S.cs[c.id]||{}).d).sort((a,b)=>a.ord-b.ord);
-  const bySub=subs.map(k=>todo.filter(c=>c.s===k));
-  const order=[];let more=true;
-  for(let r=0;more;r++){more=false;for(const L of bySub)if(L[r]){order.push(L[r].id);more=true}}
+  /* objectifs à l'échéance la plus proche puis les plus prioritaires d'abord ; à égalité, les matières alternent */
+  const groups={};for(const c of todo){const g=window.PLAN.goal(S,(S.cs[c.id]||{}).g||c.goals);(groups[g.due+'|'+(9-g.prio)]??=[]).push(c)}
+  const order=[];
+  for(const k of Object.keys(groups).sort()){const bySub=subs.map(x=>groups[k].filter(c=>c.s===x));let more=true;
+   for(let r=0;more;r++){more=false;for(const L of bySub)if(L[r]){order.push(L[r].id);more=true}}}
   let end=S.set.endDate;if(!end||end<=today)end=addD(today,150);
   /* « surtout avant un examen » : les chapitres ne sont placés que sur la période qui précède l'examen ; sans date d'examen, ils restent à planifier */
   let start=addD(today,1);
@@ -80,7 +105,7 @@ window.PERSONALIZE=function(S,profile){
   const hWd=isFinite(wd)&&wd>=0?wd:3,hWe=isFinite(we)&&we>=0?we:3;
   const chapMin=({'25 min':25,'45 min':45,'60 min':60,'90 min':90}[A['4.6']])||(+A['4.6']>0?+A['4.6']:60);
   S.set.chapMin=chapMin;
-  S.set.hWd=hWd;S.set.hWe=hWe;
+  S.set.hWd=hWd;S.set.hWe=hWe;S.set.revMin=10;S.set.best={'Le matin':'am','L’après-midi':'pm','Le soir':'eve'}[A['4.2']]||'';
   S.set.perDay=Math.max(1,Math.round(Math.max(hWd,hWe)*60/chapMin));
   S.set.dayMax=Math.max(60,Math.round(Math.max(hWd,hWe,1)*60));
   {const exoN=0;   /* les exercices ne sont plus posés sur des jours au hasard : la personne les place elle-même */
@@ -133,8 +158,6 @@ window.PERSONALIZE=function(S,profile){
   const seen=new Set();S.set.cats=cats.filter(c=>!seen.has(c[0])&&seen.add(c[0]));
   /* vacances (zone, type d'études, périodes vérifiées) : affichées dans le calendrier, sans chapitres ni cours fixes */
   S.set.vac=window.VAC?window.VAC.clean(window.VAC.fromAnswers(A)):{periods:(A['4.7']||[]).filter(b=>b&&b.from&&b.to).map(b=>({label:b.label||'Vacances',from:b.from,to:b.to,src:'perso'})),mode:'off'};
-  /* planning initial */
-  window.SCHEDULE(S,A,!!examDate);
   /* routines */
   S.routines=[];
   const RT={'Réveil':['07:00',['Se lever','Boire un verre d’eau','Ouvrir les volets']],'Sport':['18:00',['Séance de sport','Étirements']],'Lecture':['21:00',['Lire 20 minutes']],
@@ -158,6 +181,8 @@ window.PERSONALIZE=function(S,profile){
   if(A['7.2']&&(A['7.2']+'').trim())S.tasks.push({id:uid(),t:'Préparer CV et documents pour : '+A['7.2'],desc:'',cat:'Professionnel',prio:2,date:'',time:'',est:60,due:'',status:'todo',goal:'',mand:false,rec:null,rem:null,subs:[],notes:'',rd:{},rep:0});
   /* emplois du temps créés dans le questionnaire (js/edt.js) : appliqués tout de suite */
   if(window.EDT&&A['4.4']&&!Array.isArray(A['4.4']))window.EDT.fromAnswers(S,A['4.4']);
+  /* planning initial : après les cours et les activités, pour en tenir compte */
+  window.SCHEDULE(S,A,!!examDate);
   S.moodle=[];S.eco=[];S.objectives=[];
   S.set.showOnline=(A['2.9']||[]).includes('Cours en ligne (Moodle, vidéos)');
   S.set.dyslexiaFree=true;

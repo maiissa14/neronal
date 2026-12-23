@@ -44,6 +44,7 @@ function dashAlert(t,late,lateT,dl){
   if(next)L.push(`<div><b>Prochaine échéance :</b> ${esc(next.t)} · ${cdown(next.date)} ${go('goals','Voir')}</div>`);
   if(late.length)L.push(`<div><b>${late.length} chapitre(s) en retard</b> <button class="btn sm" data-a="replan">Replanifier</button></div>`);
   if(lateT.length+due)L.push(`<div><b>${lateT.length+due} tâche(s) en retard</b> ${go('tasks','Voir')}</div>`);
+  const ld=window.dayLoad?dayLoad(t):null;if(ld&&ld.max!=null&&ld.need>ld.max+20)L.push(`<div><b>Journée chargée :</b> ${dur(ld.need)} de travail prévu pour ${ld.max?dur(ld.max):'0 min'} disponible <button class="btn sm" data-a="lighten">Alléger</button></div>`);
   const rq=window.revCount?revCount():0;if(rq)L.push(`<div><b>${rq} élément(s) à réviser aujourd’hui</b> ${go('js','Réviser')}</div>`);
   if(todo)L.push(`<div>${todo} chapitre(s) sans date : ils ne rentrent pas dans ton temps disponible ou restent à placer. ${go('study','Voir')}</div>`);
   return L.length?`<div class="banner dalert">${L.join('')}</div>`:''}
@@ -99,8 +100,8 @@ function laneLayout(arr){
   arr.forEach(it=>{let l=lanes.findIndex(e=>e<=it.st);if(l<0){l=lanes.length;lanes.push(0)}lanes[l]=it.en;it.l=l});
   arr.forEach(it=>{it.n=Math.max(1,...arr.filter(o=>o.st<it.en&&o.en>it.st).map(o=>o.l+1))});
   return arr}
-function colBlocks(date,noSlot,ppm){
-  ppm=ppm||0.8;const H0=S.set.startHour;
+function colBlocks(date,noSlot,ppm,h0){
+  ppm=ppm||0.8;const H0=h0??S.set.startHour;
   const t=dayItems(date).filter(i=>!i.all&&i.st!=null&&!(noSlot&&i.slot)).map(i=>({...i,en:i.en??i.st+45}));
   laneLayout(t);
   return t.map(i=>{const top=(i.st-H0*60)*ppm,h=Math.max(18,(i.en-i.st)*ppm);const w=100/i.n;
@@ -119,7 +120,7 @@ function addSlotTask(b,d){const c=b.previousElementSibling,t=c.previousElementSi
 function slotDay(d){const H0=Math.min(S.set.startHour,7),sl=(S.slots&&S.slots[d])||{},all=slotItems(d);
  const grip=k=>`data-slotdrag="${esc(k)}" data-d="${d}" style="touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none;padding:4px 10px"`;
  return `<div class="dayflex"><div class="dayg"><div style="display:flex;gap:6px"><div>${Array.from({length:24-H0},(_,i)=>`<div style="height:${HP}px;font-size:12px;width:34px">${H0+i}h</div>`).join('')}</div>
- <div id="slotgrid" data-h0="${H0}" style="position:relative;flex:1;height:${(24-H0)*HP}px;background:repeating-linear-gradient(#8884 0 1px,transparent 1px ${HP}px)">${colBlocks(d,1)}${Object.keys(sl).map(k=>{const s=sl[k],x=all.find(y=>y.k===k)||{n:'Fait ou déplacé',c:'#888'};return `<div style="position:absolute;left:4px;right:4px;top:${(s.st-H0*60)/60*HP}px;height:${s.dur/60*HP}px;border-radius:10px;border-left:5px solid ${x.c};background:var(--bg3);overflow:hidden;z-index:3"><div ${grip(k)}>⠿ <b>${mt(s.st)}–${mt(s.st+s.dur)}</b> ${esc(x.n)}</div><button class="btn sm" style="position:absolute;right:4px;top:2px" onclick="slotDel('${d}','${jsa(k)}')" aria-label="Retirer">×</button><div data-slotsize="${esc(k)}" data-d="${d}" style="position:absolute;bottom:0;left:0;right:0;height:18px;touch-action:none;cursor:ns-resize;text-align:center;line-height:16px;background:#8883">═</div></div>`}).join('')}</div></div></div><div class="card daylist"><h3>À répartir : glisse ⠿ sur une heure</h3>${all.filter(x=>!sl[x.k]).map(x=>`<div style="display:flex;gap:6px;align-items:center;border-left:4px solid ${x.c};margin:4px 0"><span ${grip(x.k)}>⠿</span>${esc(x.n)}</div>`).join('')}</div></div>`}
+ <div id="slotgrid" data-h0="${H0}" style="position:relative;flex:1;height:${(24-H0)*HP}px;background:repeating-linear-gradient(#8884 0 1px,transparent 1px ${HP}px)">${colBlocks(d,1,HP/60,H0)}${Object.keys(sl).map(k=>{const s=sl[k],x=all.find(y=>y.k===k)||{n:'Fait ou déplacé',c:'#888'};return `<div style="position:absolute;left:4px;right:4px;top:${(s.st-H0*60)/60*HP}px;height:${s.dur/60*HP}px;border-radius:10px;border-left:5px solid ${x.c};background:var(--bg3);overflow:hidden;z-index:3"><div ${grip(k)}>⠿ <b>${mt(s.st)}–${mt(s.st+s.dur)}</b> ${esc(x.n)}</div><button class="btn sm" style="position:absolute;right:4px;top:2px" onclick="slotDel('${d}','${jsa(k)}')" aria-label="Retirer">×</button><div data-slotsize="${esc(k)}" data-d="${d}" style="position:absolute;bottom:0;left:0;right:0;height:18px;touch-action:none;cursor:ns-resize;text-align:center;line-height:16px;background:#8883">═</div></div>`}).join('')}</div></div></div><div class="card daylist"><h3>À répartir : glisse ⠿ sur une heure</h3><button class="btn sm pri" data-a="smartday" data-date="${d}" style="margin-bottom:8px">Placer les heures pour moi</button>${all.filter(x=>!sl[x.k]).map(x=>`<div style="display:flex;gap:6px;align-items:center;border-left:4px solid ${x.c};margin:4px 0"><span ${grip(x.k)}>⠿</span>${esc(x.n)}</div>`).join('')}</div></div>`}
 function slotDel(d,id){mut(()=>{delete S.slots[d][id]},'Horaire retiré')}
 /* glisser un bloc du planning du jour (souris, doigt, stylet) : le doigt est suivi même si la page défile, et la page défile toute seule près des bords */
 function slotScroller(el){for(let e=el.parentElement;e&&e!==document.body;e=e.parentElement){const o=getComputedStyle(e).overflowY;if((o==='auto'||o==='scroll')&&e.scrollHeight>e.clientHeight+2)return e}return null}

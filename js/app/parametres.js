@@ -14,6 +14,8 @@ function vSet(){
    ${fld(s.chapRhythm==='semaine'?'Chapitres par jour travaillé (pour les répartitions)':s.chapRhythm==='examen'?'Chapitres par jour pendant les révisions':'Chapitres par jour (objectif)',inp('perDay',s.perDay,'number','min="0" max="9" data-c="set" data-k="perDay"'))}
    ${fld('Heures de révision par jour en semaine',inp('hWd',s.hWd??'','number','min="0" max="16" step="0.5" data-c="set" data-k="hWd"'))}
    ${fld('Heures de révision par jour le week-end',inp('hWe',s.hWe??'','number','min="0" max="16" step="0.5" data-c="set" data-k="hWe"'))}
+   ${fld('Durée d’une révision J (min)',inp('revMin',s.revMin||10,'number','min="5" max="60" step="5" data-c="set" data-k="revMin"'))}
+   ${fld('Meilleur moment pour travailler',sel('best',[['','Peu importe'],['am','Le matin'],['pm','L’après-midi'],['eve','Le soir']],s.best||'','data-c="set" data-k="best"'))}
    ${fld('Durée moyenne d’un chapitre (min)',inp('chapMin',s.chapMin,'number','min="10" step="5" data-c="set" data-k="chapMin"'))}
    ${fld('Début de la grille horaire',inp('startHour',s.startHour,'number','min="0" max="12" data-c="set" data-k="startHour"'))}
    ${fld('Méthode de révision par défaut',sel('method',s.methods.map(m=>[m.id,m.name]),s.method,'data-c="set" data-k="method"'))}</div></div></div>
