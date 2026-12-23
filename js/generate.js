@@ -117,7 +117,7 @@ window.PERSONALIZE=function(S,profile){
   const daysToExam=examDate?Math.round((new Date(examDate)-new Date(today))/864e5):999;
   if(!method)method=daysToExam<90?'S':'J';
   S.set.method=method;S.set.jExo=A['5.1c']!=='Non';S.set.jStart=({'De ma première lecture du cours (J0)':'lecture','Du cours en présentiel':'cours'})[A['5.1b']]||'premier';
-  if(method!=='J')S.set.hide.push('js');
+  S.set.rvShown=1;
   S.set.aiOn=!!(window.isAdult&&window.isAdult());
   const rem=A['5.5'];
   S.set.rem=(rem&&rem.on===false)?[]:[{o:+((rem||{}).before)||0,t:(rem||{}).time||'09:00'}];
