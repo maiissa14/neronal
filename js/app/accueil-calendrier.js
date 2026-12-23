@@ -120,7 +120,6 @@ function slotItems(d){const t=TODAY(),o=[];
  for(const k of EXS)if((((S.subjects||[]).find(x=>x.k===k)||{}).exoDays||[]).includes(P(d).getDay())||(S.slots&&S.slots[d]&&S.slots[d]['e:'+k]))o.push({k:'e:'+k,c:colOf(k),n:'✏️ Exercices '+SUBJ[k]});
  for(const i of dayItems(d))if((i.k==='ev'||i.k==='dl'||i.k==='rt'||i.k==='ses')&&(i.all||i.st==null))o.push({k:i.k[0]+':'+i.id,c:i.col,n:(kindIc(i)||'🌿 ')+i.t});
  return o}
-function addSlotTask(b,d){const c=b.previousElementSibling,t=c.previousElementSibling.value.trim();if(t)mut(()=>{S.tasks.push(newTask({t,date:d,cat:c.value}))},'Nouvelle tâche')}
 function slotDay(d){const H0=Math.min(S.set.startHour,7),sl=(S.slots&&S.slots[d])||{},all=slotItems(d);
  const grip=k=>`data-slotdrag="${esc(k)}" data-d="${d}" style="touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none;padding:4px 10px"`;
  return `<div class="dayflex"><div class="dayg"><div style="display:flex;gap:6px"><div>${Array.from({length:24-H0},(_,i)=>`<div style="height:${HP}px;font-size:12px;width:34px">${H0+i}h</div>`).join('')}</div>

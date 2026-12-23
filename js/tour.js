@@ -42,7 +42,7 @@ const STEPS=[
  {sec:'Objectifs et tâches',z:'etu',v:'goals',sel:'[data-a="newgoal"]',t:'Objectifs et concours',x:'Crée un objectif (un diplôme, un concours, une note à atteindre) et suis-le.'},
  {sec:'Objectifs et tâches',z:'etu',v:'goals',sel:{tx:'Dates et échéances'},t:'Dates et documents',x:'Les dates clés de l’objectif, les documents à préparer, les tâches administratives et tes notes.'},
  {sec:'Objectifs et tâches',z:'etu',v:'goals',sel:{tx:'Relier à cet objectif'},t:'Relier à un objectif',x:'Relie des matières, des chapitres, des tâches et des fichiers à l’objectif. Son avancement se calcule tout seul.'},
- {sec:'Objectifs et tâches',z:'etu',v:'tasks',sel:'[data-a="newtask"]',t:'Tâches et projets',x:'Ajoute une tâche avec une date, une priorité, une répétition éventuelle. Les projets scolaires (exposé, mémoire) sont ici.'},
+ {sec:'Objectifs et tâches',z:'etu',v:'tasks',sel:'[data-a="newtask"]',t:'Tâches',x:'Ajoute une tâche avec une date, une priorité, une répétition éventuelle. Les projets scolaires (exposé, mémoire) sont ici.'},
  /* ---- Statistiques ---- */
  {sec:'Statistiques',z:'etu',v:'stats',sel:'.main .tabs',t:'Suivi et statistiques',x:'Choisis la période : jour, semaine, mois, année ou global.'},
  {sec:'Statistiques',z:'etu',v:'stats',sel:{tx:'Temps par jour'},t:'Ton temps de travail',x:'Le temps passé chaque jour, la répartition par matière et ta régularité sur 30 jours.'},

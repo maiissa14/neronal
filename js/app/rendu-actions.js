@@ -17,10 +17,6 @@ const exDone=r=>['done','corrected'].includes(rS(r.rid));
 function exoCard(){const t=TODAY(),days=Math.max(1,Math.round((new Date(S.set.endDate||addD(TODAY(),150))-new Date(t))/864e5)+1);
  return `<div class="card" style="grid-column:1/-1"><div style="display:flex;align-items:center;gap:10px"><h2 style="flex:1;margin:0">Exercices du jour</h2><button class="btn pri" onclick="exoAdd()" aria-label="Ajouter une matière et des exercices">+</button></div>${EXS.map(s=>{const a=exAll(s);if(!a.length)return'';const mine=a.filter(r=>exDone(r)&&S.res[r.rid].d===t),n=((S.subjects||[]).find(x=>x.k===s)||{}).exoN||Math.ceil((a.filter(r=>!exDone(r)).length+mine.length)/days);
   return `<div style="display:flex;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid #8884"><span style="width:10px;height:10px;border-radius:50%;background:var(--c-${s})"></span><span style="flex:1">${SUBJ[s]} : ${mine.length} fait(s) sur ${n}${mine.map(r=>`<small style="display:block;opacity:.7">${esc(exT(r))}, ${esc(r.g)} ${esc(r.l)}</small>`).join('')}</span><button class="btn pri" onclick="plusX('${s}')" aria-label="Ajouter un exercice fait">+</button></div>`}).join('')}</div>`}
-function ecoRow(){const mine=(S.ecoLog||[]).filter(x=>x.d===TODAY());return `<div style="display:flex;gap:10px;align-items:center;padding:8px 0"><span style="width:10px;height:10px;border-radius:50%;background:var(--c-eco,#ff9f0a)"></span><span style="flex:1">Économie : ${mine.length} fait(s)${mine.map(x=>`<small style="display:block;opacity:.7">${esc(x.t)}</small>`).join('')}</span><button class="btn pri" onclick="plusEco()" aria-label="Ajouter un exercice d’économie">+</button></div>`}
-function plusEco(){const d=document.createElement('dialog');d.style.cssText='width:min(480px,94vw);border:1px solid #8886;border-radius:18px;background:Canvas;color:CanvasText;padding:16px';
- d.innerHTML='<h2>Exercice d’économie fait</h2><form method="dialog"><input style="width:100%;padding:10px" placeholder="TD, annale, dissertation…"><p><button class="btn pri" value="ok">Ajouter</button> <button class="btn" value="no">Fermer</button></p></form>';
- d.onclose=()=>{const t=d.querySelector('input').value.trim();if(d.returnValue==='ok'&&t)mut(()=>{(S.ecoLog??=[]).push({d:TODAY(),t})},'Exercice noté');d.remove()};document.body.append(d);d.showModal()}
 function exoAdd(){const subs=(S.subjects||[]).filter(x=>x.exo!==false);if(!subs.length){toast('Ajoute d’abord une matière');return}
  let N=2;const days=new Set(),WDS=[[1,'L'],[2,'M'],[3,'M'],[4,'J'],[5,'V'],[6,'S'],[0,'D']],cs='min-width:42px;min-height:40px;padding:0 10px;border-radius:999px;border:1px solid #8886;background:transparent;color:inherit;cursor:pointer;margin:0 6px 6px 0',on='background:var(--ac,#5e8bff);color:var(--onac,#fff);border-color:transparent';
  const d=dlg(`<h2>Ajouter des exercices</h2><label>Matière<select id="xa-s" style="width:100%;padding:9px">${subs.map(x=>`<option value="${esc(x.k)}">${esc(x.name)}</option>`).join('')}</select></label><p style="margin-bottom:4px">Nombre d’exercices</p><div id="xa-n">${[1,2,3,4,5,6,8,10].map(n=>`<button type="button" data-n="${n}" style="${cs}">${n}</button>`).join('')}</div><p style="margin-bottom:4px">Récurrence (facultatif) : chaque semaine ces jours-là</p><div id="xa-d">${WDS.map(([n,l])=>`<button type="button" data-d="${n}" style="${cs}">${l}</button>`).join('')}</div><p><button class="btn pri" id="xa-ok">Ajouter</button></p>`);
@@ -38,21 +34,18 @@ function plusX(s){const d=document.createElement('dialog');d.style.cssText='widt
  box.onchange=e=>{const k=e.target.value;mut(()=>{const v=S.res[k]=S.res[k]||{};v.s=e.target.checked?'done':'';v.d=e.target.checked?TODAY():''},'Exercice noté')};
  d.querySelector('button').onclick=()=>d.close();d.onclose=()=>d.remove();document.body.append(d);d.showModal()}
 let wkOff=0,wkSub='',wkQ='',wkTop=0;
-function wkGo(n){wkOff=n?wkOff+n:0;render()}
 function wkChip(id){return `<div style="display:flex;gap:8px;align-items:center;padding:6px;margin:4px 0;border-radius:10px;background:var(--bg3);border-left:4px solid var(--c-${CHS[id].s==='pc'?(CHS[id].th==='Chimie'?'chimie':'physique'):CHS[id].s})"><span data-drag="${esc(id)}" style="touch-action:none;cursor:grab;padding:6px 8px;font-size:18px;user-select:none;-webkit-user-select:none" aria-label="Déplacer">⠿</span><span style="flex:1;min-width:0;font-size:13px">${esc(chCode(id)+' '+chTitle(id))}</span></div>`}
 document.addEventListener('pointerdown',e=>{const h=e.target.closest('[data-drag]');if(!h)return;e.preventDefault();const id=h.dataset.drag,g=h.parentElement.cloneNode(true);
  g.style.cssText+=';position:fixed;z-index:99;width:220px;pointer-events:none;opacity:.9';document.body.append(g);
  const move=ev=>{g.style.left=ev.clientX-20+'px';g.style.top=ev.clientY-20+'px';if(ev.clientY<80)document.querySelector('.main')?.scrollBy(0,-14);if(ev.clientY>innerHeight-80)document.querySelector('.main')?.scrollBy(0,14)};
  const end=ev=>{g.remove();removeEventListener('pointermove',move);removeEventListener('pointerup',end);removeEventListener('pointercancel',end);if(ev.type!=='pointerup')return;const z=document.elementFromPoint(ev.clientX,ev.clientY)?.closest('[data-day]');if(z)dropItem(id,z.dataset.day)};
  addEventListener('pointermove',move);addEventListener('pointerup',end);addEventListener('pointercancel',end);move(e)});
-const NAVG=[['etu','Études','book',[['etu','Vue d’ensemble'],['study','Planning'],['js','Mes révisions'],['anki','Flashcards'],['res','Mes cours'],['ex','Exercices et annales'],['tasks','Tâches et projets'],['stats','Suivi et statistiques']]],
- ['perso','Perso','leaf',[['perso','Vue d’ensemble']]],
- ['rout','Routines et habitudes','loop',[['rout','Vue d’ensemble'],['sleep','Sommeil'],['routs','Mes routines']]],
- ['pro','Pro','bag',[['pro','Vue d’ensemble'],['stage','Stages']]]];
+const NAVG=[['etu','Études','book',[['etu','Vue d’ensemble'],['study','Planning'],['js','Mes révisions'],['anki','Flashcards'],['res','Mes cours'],['ex','Exercices et annales'],['stats','Suivi et statistiques']]],
+ ['rout','Routines et habitudes','loop',[['rout','Mes routines'],['sleep','Sommeil']]]];
 const navOpen=new Set();
 function navHTML(){const b=(v,l,i,c)=>`<button class="nav ${c||''} ${view===v?'on':''}" data-a="go" data-v="${v}" title="${l}">${ic(i)}<span>${l}</span></button>`;
  const g0=NAVG.find(g=>g[3].some(x=>x[0]===view));if(g0&&!navOpen.has('x'+g0[0]))navOpen.add(g0[0]);
- return b('dash','Tableau de bord','home')+`<button class="nav nsearch" data-a="search" title="Rechercher (touche /)">${ic('loupe')}<span>Rechercher</span></button>`+b('cal','Calendrier','cal')+((S.set.hide||[]).includes('goals')?'':b('goals',(window.goalsLabel?goalsLabel():'Objectifs'),'flag'))+NAVG.filter(g=>window.zoneOn(g[0])).map(([id,n,i,L0])=>{const L=L0.filter(x=>!(S.set.hide||[]).includes(x[0]));const o=navOpen.has(id);return `<button class="nav grp ${o?'open':''}" data-a="navg" data-v="${id}" aria-expanded="${o}" title="${n}">${ic(i)}<span>${n}</span><em class="car">›</em></button>${o?L.map(x=>b(x[0],x[1],x[0]===id?i:'dot','sub')).join(''):''}`}).join('')+(aiVisible()?b('ai','Assistant','cloud'):'')+(window.avisEnabled&&avisEnabled()?b('avis','Avis','dot'):'')+b('set','Paramètres','gear')}
+ return b('dash','Tableau de bord','home')+`<button class="nav nsearch" data-a="search" title="Rechercher (touche /)">${ic('loupe')}<span>Rechercher</span></button>`+b('cal','Calendrier','cal')+((S.set.hide||[]).includes('tasks')?'':b('tasks','Tâches','list',view==='stage'?'on':''))+((S.set.hide||[]).includes('goals')?'':b('goals',(window.goalsLabel?goalsLabel():'Objectifs'),'flag'))+NAVG.filter(g=>window.zoneOn(g[0])).map(([id,n,i,L0])=>{const L=L0.filter(x=>!(S.set.hide||[]).includes(x[0]));const o=navOpen.has(id);return `<button class="nav grp ${o?'open':''}" data-a="navg" data-v="${id}" aria-expanded="${o}" title="${n}">${ic(i)}<span>${n}</span><em class="car">›</em></button>${o?L.map(x=>b(x[0],x[1],x[0]===id?i:'dot','sub')).join(''):''}`}).join('')+(aiVisible()?b('ai','Assistant','cloud'):'')+(window.avisEnabled&&avisEnabled()?b('avis','Avis','dot'):'')+b('set','Paramètres','gear')}
 const VIEWS={etu:vEtu,perso:()=>vSpace('perso'),pro:()=>vSpace('pro'),res:vRes,conv:vConv,anki:vAnki,stage:vStage,js:vJ,dash:vDash,cal:vCal,study:vStudy,ex:vEx,goals:vGoals,tasks:vTasks,rout:vRout,stats:vStats,ai:vAi,set:vSet};
 let MIRROR=null;
 function applyTheme(){const r=document.documentElement;if(S.set.theme==='auto')r.removeAttribute('data-theme');else r.setAttribute('data-theme',S.set.theme);
@@ -131,7 +124,6 @@ const ACT={
  tgdoc(el){const[g,i]=el.dataset.id.split('|');const d=S.goals.find(q=>q.id===g).docs[+i];mut(()=>{d.done=!d.done})},
  deldoc(el){const[g,i]=el.dataset.id.split('|');mut(()=>{S.goals.find(q=>q.id===g).docs.splice(+i,1)})},
  adddoc(el){const v=$('#newdoc').value.trim();if(!v){toast('Écris le nom du document');return}mut(()=>{S.goals.find(q=>q.id===el.dataset.id).docs.push({t:v,done:false})})},
- tgeco(el){const x=S.eco.find(q=>q.id===el.dataset.id);mut(()=>{x.done=x.done?0:1})},
  rtday(el){tab.rout={date:el.dataset.date||TODAY()};view='rout';modal=null;render()},
  rtstep(el){const[r,s,d]=el.dataset.id.split('|');const R=S.routines.find(q=>q.id===r);mut(()=>{R.log=R.log||{};R.log[d]=R.log[d]||{};R.log[d][s]=R.log[d][s]?0:1})},
  rdate(el){const c=tab.rout||(tab.rout={date:TODAY()});const v=+el.dataset.v;c.date=v===0?TODAY():addD(c.date,v);render()},
@@ -204,10 +196,6 @@ const ACT={
  newgoal(){openModal('goal',{})},editgoal(el){openModal('goal',{o:S.goals.find(q=>q.id===el.dataset.id)})},
  savegoal(el){const n=mv('name').trim();if(!n){toast('Donne un nom à l’objectif');return}mut(()=>{let g=S.goals.find(q=>q.id===el.dataset.id);if(!g){g={id:'g'+uid(),docs:[],resources:'',admin:'',notes:''};S.goals.push(g);tab.goals={g:g.id}}Object.assign(g,{name:n,cat:mv('cat')||g.cat||'Études',desc:mv('desc'),cond:mv('cond'),prio:+mv('prio')})});closeModal()},
  gtab(el){tab.goals=Object.assign({},tab.goals,{g:el.dataset.v});render()},
- newmoodle(){openModal('moodle',{})},editmoodle(el){openModal('moodle',{o:S.moodle.find(q=>q.id===el.dataset.id)})},
- savemoodle(el){mut(()=>{let m=S.moodle.find(q=>q.id===el.dataset.id);if(!m){m={id:uid(),status:''};S.moodle.push(m)}Object.assign(m,{subj:mv('subj'),title:mv('title'),link:/^https:\/\//.test(mv('link'))?mv('link'):'',date:mv('date')})});closeModal()},
- neweco(){openModal('eco',{})},editeco(el){openModal('eco',{o:S.eco.find(q=>q.id===el.dataset.id)})},
- saveeco(el){mut(()=>{let m=S.eco.find(q=>q.id===el.dataset.id);if(!m){m={id:uid(),done:0};S.eco.push(m)}Object.assign(m,{group:mv('group'),t:mv('t'),date:mv('date')})});closeModal()},
  remok(){mut(()=>{dueReminders().forEach(r=>S.remDone[r.key]=1)})},
  revok(el){mut(()=>{S.revdone[el.dataset.id]=TODAY()},'Révision faite');toast('Révision enregistrée','undo')},
  replan(){analyze('late');view='ai';render()},
@@ -276,7 +264,6 @@ const CHG={
  flt2(el){tab.ex.f[el.dataset.k]=el.value;tab.ex.lim=40;render();restoreFocus(el)},
  flt3(el){tab.tasks.f[el.dataset.k]=el.value;render();restoreFocus(el)},
  annst(el){const a=S.annales.find(q=>q.id===el.dataset.id);mut(()=>{a.status=el.value})},
- mood(el){const m=S.moodle.find(q=>q.id===el.dataset.id);mut(()=>{m.status=el.value;if(el.value==='done'&&!m.date)m.date=TODAY()})},
  gnote(el){const g=S.goals.find(q=>q.id===el.dataset.id);UNDO.push(JSON.stringify(S));REDO=[];g[el.dataset.k]=el.value;persist()},
  propsel(el){PROP.ch[+el.dataset.i].on=el.checked},
  ctitle(el){mut(()=>{cst(el.dataset.id).t=el.value.trim()||CHS[el.dataset.id].t},'Titre modifié')},

@@ -12,4 +12,4 @@ Modifications pour Neronal :
 - `js/francais.js` (nouveau) : interface en français ;
 - `js/store.js` : un PDF de Neronal est lu là où il est déjà rangé, sans deuxième copie ;
 - `js/main.js`, `js/palette.js`, `js/ui.js` : pas de service worker ; le fond reprend celui du thème de Neronal ;
-- `index.html` : langue et chargement des deux nouveaux fichiers.
+- `index.html` : bouton « ⋯ » qui affiche le décor et les réglages, langue et chargement des deux nouveaux fichiers.

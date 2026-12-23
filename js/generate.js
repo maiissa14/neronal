@@ -137,7 +137,6 @@ window.PERSONALIZE=function(S,profile){
   S.set.hide=[];
   if(A['5.2']==='Non')S.set.hide.push('anki');
   if(A['2.10']==='Jamais')S.set.hide.push('ex');
-  if(A['2.11']==='Non')S.set.hide.push('tasks');
   const m=A['5.1']||'Choisis pour moi';
   let method={'Méthode des J (J1, J3, J5, J7, J10, J14, J30, J60, J90)':'J','Espacement classique (J1, J3, J7, J14, J30)':'S','Aucune révision automatique':'N'}[m];
   const daysToExam=examDate?Math.round((new Date(examDate)-new Date(today))/864e5):999;
@@ -150,7 +149,6 @@ window.PERSONALIZE=function(S,profile){
   S.set.startView=({'Calendrier':'cal','Études':'etu','Tableau de bord':'dash'})[A['8.6']]||'dash';
   S.set.endDate=examDate||addD(today,150);
   S.set.backupEvery=({'Chaque semaine':7,'Chaque mois':30})[A['10.1']]||0;
-  S.set.country=A['1.5']||'France';
   /* catégories de tâches */
   const cats=[['Études','#2f7cf6']];
   for(const d of(A['6.1']||[]))cats.push([d,COLS[(cats.length+2)%COLS.length]]);
@@ -184,8 +182,6 @@ window.PERSONALIZE=function(S,profile){
   if(window.EDT&&A['4.4']&&!Array.isArray(A['4.4']))window.EDT.fromAnswers(S,A['4.4']);
   /* aucun chapitre n'est daté d'office : la personne choisit ses jours, ou demande « Organiser automatiquement » dans Planning */
   S.moodle=[];S.eco=[];S.objectives=[];
-  S.set.showOnline=(A['2.9']||[]).includes('Cours en ligne (Moodle, vidéos)');
-  S.set.dyslexiaFree=true;
   S.profileDone=true;
   return S};
 window.ACCENTS=ACCENTS;window.COLS=COLS;

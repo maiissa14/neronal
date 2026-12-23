@@ -370,7 +370,6 @@ function progress(filter){
 function planDays(){return Object.entries(S.cs).filter(([id,x])=>x.d&&CHS[id]&&!x.rm)}
 /* distribution helpers */
 function isPause(d){return S.pauses.includes(d)}
-function nextFree(d){while(isPause(d))d=addD(d,1);return d}
 function distribute(ids,start,per){
   const free=x=>{for(let i=0;i<800&&(isPause(x)||PLAN.hours(S,x)===0);i++)x=addD(x,1);return x};
   let d=free(start),n=0;

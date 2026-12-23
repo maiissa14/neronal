@@ -63,7 +63,7 @@ const _r=render;render=function(){const x=_r.apply(this,arguments);try{tag()}cat
 
 /* ---------- menu : « Supprimer » un onglet (espace supprimé, page retirée du menu et rétablissable) ---------- */
 (function(){
-const BASE={goals:'Objectifs',etu:'Études',perso:'Perso',pro:'Pro',rout:'Routines et habitudes',avis:'Avis',cal:'Calendrier',study:'Planning',js:'Mes révisions',anki:'Flashcards',tasks:'Tâches et projets',ex:'Exercices et annales',res:'Mes cours',stats:'Suivi et statistiques',sleep:'Sommeil',routs:'Mes routines',stage:'Stages'};
+const BASE={goals:'Objectifs',etu:'Études',perso:'Perso',pro:'Pro',rout:'Routines et habitudes',avis:'Avis',cal:'Calendrier',study:'Planning',js:'Mes révisions',anki:'Flashcards',tasks:'Tâches',ex:'Exercices et annales',res:'Mes cours',stats:'Suivi et statistiques',sleep:'Sommeil',routs:'Mes routines',stage:'Stages'};
 function hideNav(){const side=document.querySelector('.side');if(!side)return;const H=(S.set&&S.set.hide)||[];
   side.querySelectorAll('.nav[data-v]').forEach(b=>{b.style.display=''});
   side.querySelectorAll('.nav[data-v]').forEach(b=>{if(!H.includes(b.dataset.v)||b.classList.contains('sub'))return;b.style.display='none';if(b.classList.contains('grp')){let n=b.nextElementSibling;while(n&&n.classList.contains('sub')){n.style.display='none';n=n.nextElementSibling}}})}

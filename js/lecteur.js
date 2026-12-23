@@ -7,7 +7,7 @@ let can=null;
 function close(){if(!box)return;clearTimeout(timer);box.remove();box=null;document.documentElement.style.overflow='';if(back&&back.isConnected)back.focus()}
 /* vue simple, page sous page : appareil trop ancien ou lecteur en panne */
 async function simple(doc){const d=dlg('<div class="v">Ouverture…</div>'),v=d.querySelector('.v');
-  try{const r=await AppFiles.get(doc);if(!r)throw new Error('fichier introuvable');const f=await pdfjsLib.getDocument({data:await r.blob.arrayBuffer(),isEvalSupported:false}).promise;v.innerHTML='';
+  try{const r=await AppFiles.get(doc);if(!r)throw new Error('fichier introuvable');const f=await (await needPdf()).getDocument({data:await r.blob.arrayBuffer(),isEvalSupported:false}).promise;v.innerHTML='';
     for(let n=1;n<=Math.min(f.numPages,60)&&d.isConnected;n++){const p=await f.getPage(n),w=p.getViewport({scale:1.5}),c=document.createElement('canvas');c.width=w.width;c.height=w.height;c.style.width='100%';v.append(c);await p.render({canvasContext:c.getContext('2d'),viewport:w}).promise}}
   catch(e){v.textContent='Ouverture impossible : '+e.message}}
 /* fond du thème en cours, en hexadécimal */

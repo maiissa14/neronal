@@ -9,7 +9,7 @@ VIEWS.goals=function(){const T=tab.goals||(tab.goals={g:(S.goals[0]||{}).id||''}
   const all=S.goals||[];const keep=g=>(!fc||catOf(g)===fc)&&(!fs||(fs==='done'?!!g.done:!g.done));
   const L=all.filter(keep);const cats=[...new Set(all.map(catOf))];
   const chip=(on,a,v,l)=>'<button type="button" class="fchip'+(on?' on':'')+'" data-a="'+a+'" data-v="'+esc(v)+'" aria-pressed="'+on+'">'+esc(l)+'</button>';
-  const bar='<div class="gfilt" role="group" aria-label="Filtrer les objectifs"><div class="chips">'+chip(!fc,'gcat','','Toutes ('+all.length+')')+cats.map(c=>chip(fc===c,'gcat',c,c+' ('+all.filter(g=>catOf(g)===c).length+')')).join('')+'</div>'
+  const bar=all.length<5&&!fc&&!fs?'':'<div class="gfilt" role="group" aria-label="Filtrer les objectifs"><div class="chips">'+chip(!fc,'gcat','','Toutes ('+all.length+')')+cats.map(c=>chip(fc===c,'gcat',c,c+' ('+all.filter(g=>catOf(g)===c).length+')')).join('')+'</div>'
    +'<div class="chips">'+chip(!fs,'gst','','Tous')+chip(fs==='todo','gst','todo','En cours')+chip(fs==='done','gst','done','Atteints')+'</div></div>';
   if(!L.length){const h=gv.apply(this,arguments);const top=(h.match(/^<div class="top">[\s\S]*?<\/div><\/div>(?:<\/div>)?/)||[''])[0];
     return top+bar+'<div class="card"><p class="mut">Aucun objectif ne correspond à ces filtres.</p><div class="row" style="gap:8px"><button class="btn" data-a="gcat" data-v="">Retirer les filtres</button><button class="btn pri" data-a="newgoal">+ Objectif</button></div></div>'}
