@@ -193,13 +193,16 @@ window.appSvc={async use(n){
 /* ---------- sauvegarde complète (état + fichiers) ---------- */
 window.buildBackup=async function(){
   const files={};let size=0;
-  for(const[id,rec]of await Files.all()){size+=rec.blob.size;files[id]={name:rec.name,type:rec.type,b64:await b64(rec.blob)}}
+  /* seuls les fichiers encore utilisés partent dans la sauvegarde */
+  const used=JSON.stringify(window.__getState());
+  for(const[id,rec]of await Files.all()){if(!used.includes('/_blob/'+id))continue;size+=rec.blob.size;files[id]={name:rec.name,type:rec.type,b64:await b64(rec.blob)}}
   return{app:'espace-revisions',version:1,date:new Date().toISOString(),profile:getProfile(),state:window.__getState(),files}};
 window.restoreBackup=async function(o){
   if(!o||o.app!=='espace-revisions'||!o.state)throw new Error('Fichier de sauvegarde invalide');
-  await Files.clear();
-  for(const[id,f]of Object.entries(o.files||{})){const bin=atob(f.b64),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);
-   await tx('readwrite',s=>s.put({blob:new Blob([u],{type:f.type}),name:f.name,type:f.type},id))}
+  /* tout est décodé puis écrit avant de retirer quoi que ce soit : un fichier abîmé ne fait rien perdre */
+  const list=Object.entries(o.files||{}).map(([id,f])=>{const bin=atob(f.b64),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);return[id,{blob:new Blob([u],{type:f.type}),name:f.name,type:f.type}]});
+  for(const[id,rec]of list)await tx('readwrite',s=>s.put(rec,id));
+  const keep=new Set(list.map(x=>x[0]));for(const[id]of await Files.all())if(!keep.has(id))await Files.del(id);
   if(o.profile){/* la clé IA et les connexions restent celles de cet appareil : on garde leur accord et l'âge déclaré */
     const cur=getProfile()||{},np=Object.assign({},o.profile);np.A=Object.assign({},(o.profile||{}).A||{});
     ['aiConsent','aiKeyOk','storage'].forEach(k=>{if(cur[k]!=null&&np[k]==null)np[k]=cur[k]});

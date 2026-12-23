@@ -11,12 +11,22 @@ const uid=()=>Math.random().toString(36).slice(2,9)+Date.now().toString(36).slic
 const DAYS=['Dimanche','Lundi','Mardi','Mercredi','Jeudi','Vendredi','Samedi'];
 const hexOk=v=>/^#[0-9a-f]{6}$/i.test(v||'');
 
+/* Capacité réelle d'un jour : heures disponibles (semaine ou week-end), objectif de chapitres par jour, et objectif par semaine. */
+window.PLAN={
+ hours(S,d){const we=dow(d)===0||dow(d)===6,h=we?S.set.hWe:S.set.hWd;return h==null||h===''?null:+h},
+ cap(S,d){const per=Math.max(1,+S.set.perDay||1),h=this.hours(S,d);if(h==null)return per;if(h<=0)return 0;return Math.min(per,Math.max(1,Math.floor(h*60/(S.set.chapMin||60))))},
+ /* places libres, jour par jour, sans dépasser la capacité ; load = chapitres déjà posés par date */
+ slots(S,from,end,isOff,load){const out=[],week={},byWeek=S.set.chapRhythm==='semaine'?Math.max(1,+S.set.perWeek||5):Infinity;
+  const monday=d=>addD(d,-((dow(d)+6)%7));
+  for(const d in load){const m=monday(d);week[m]=(week[m]||0)+load[d]}
+  for(let d=from,i=0;d<=end&&i<800;d=addD(d,1),i++){if(isOff(d))continue;const m=monday(d);
+   for(let n=load[d]||0;n<this.cap(S,d)&&(week[m]||0)<byWeek;n++){out.push(d);week[m]=(week[m]||0)+1}}
+  return out}};
+
 /* Répartit les chapitres sans date : tour de rôle entre matières, jours de repos et périodes bloquées évités.
-   Avec une échéance, le travail est étalé jusqu'à la date ; sinon on remplit les jours à la capacité choisie. */
+   Avec une échéance, le travail est étalé jusqu'à la date. Ce qui ne rentre pas reste « non planifié » (signalé à l'accueil). */
 window.SCHEDULE=function(S,A,spread){
   const today=iso(new Date());
-  const wd=+(A['4.1']||{}).wd,we=+(A['4.1']||{}).we,hWd=isFinite(wd)&&wd>=0?wd:3,hWe=isFinite(we)&&we>=0?we:3;
-  const chapMin=S.set.chapMin||60;
   const rest=new Set((A['4.5']||[]).filter(x=>x!=='Aucun').map(x=>DAYS.findIndex(d=>d===x)));
   /* vacances : celles de l'appli (Paramètres) si elles existent, sinon celles du questionnaire */
   const blocked=((S.set.vac&&Array.isArray(S.set.vac.periods))?S.set.vac.periods:(A['4.7']||[])).filter(b=>b&&b.from&&b.to);
@@ -30,13 +40,10 @@ window.SCHEDULE=function(S,A,spread){
   /* « surtout avant un examen » : les chapitres ne sont placés que sur la période qui précède l'examen ; sans date d'examen, ils restent à planifier */
   let start=addD(today,1);
   if(S.set.chapRhythm==='examen'){if(!spread)return;const s0=addD(end,-(S.set.examLead||14));if(s0>start)start=s0}
-  const days=[];for(let d=start;d<=end&&days.length<800;d=addD(d,1))if(!isOff(d))days.push(d);
-  if(!order.length||!days.length)return;
-  const cap=days.map(d=>{const w=dow(d)===0||dow(d)===6;return Math.max(1,Math.round((w?hWe:hWd)*60/chapMin))});
-  const total=cap.reduce((a,b)=>a+b,0),scale=Math.max(1,Math.ceil(order.length/Math.max(total,1)));
-  if(spread&&order.length<=total){order.forEach((id,i)=>{(S.cs[id]=S.cs[id]||{}).d=days[Math.min(days.length-1,Math.floor(i*days.length/order.length))]});return}
-  let di=0,used=0;
-  for(const id of order){while(di<days.length-1&&used>=cap[di]*scale){di++;used=0}(S.cs[id]=S.cs[id]||{}).d=days[di];used++}
+  const load={};for(const x of Object.values(S.cs))if(x.d)load[x.d]=(load[x.d]||0)+1;
+  const free=window.PLAN.slots(S,start,end,isOff,load);
+  const even=spread&&order.length<=free.length;
+  order.slice(0,free.length).forEach((id,i)=>{(S.cs[id]=S.cs[id]||{}).d=free[even?Math.floor(i*free.length/order.length):i]});
 };
 
 /* Matières, avec leurs chapitres : profil.subjects = [{name,type,chapters:[]}] */
@@ -73,7 +80,8 @@ window.PERSONALIZE=function(S,profile){
   const hWd=isFinite(wd)&&wd>=0?wd:3,hWe=isFinite(we)&&we>=0?we:3;
   const chapMin=({'25 min':25,'45 min':45,'60 min':60,'90 min':90}[A['4.6']])||(+A['4.6']>0?+A['4.6']:60);
   S.set.chapMin=chapMin;
-  S.set.perDay=Math.max(1,Math.round(hWd*60/chapMin));
+  S.set.hWd=hWd;S.set.hWe=hWe;
+  S.set.perDay=Math.max(1,Math.round(Math.max(hWd,hWe)*60/chapMin));
   S.set.dayMax=Math.max(60,Math.round(Math.max(hWd,hWe,1)*60));
   {const exoN=0;   /* les exercices ne sont plus posés sur des jours au hasard : la personne les place elle-même */
    const PRE={1:[6],2:[2,6],3:[1,3,5],4:[1,2,4,5],5:[1,2,3,4,5],7:[0,1,2,3,4,5,6]};
