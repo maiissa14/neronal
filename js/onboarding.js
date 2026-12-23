@@ -320,6 +320,7 @@ function build(q,redraw){
     opts.push('Coller ma liste de chapitres','Commencer vide, j’ajoute moi-même');
     if(A[id]==null)A[id]=hasCat?opts[0]:'Commencer vide, j’ajoute moi-même';
     out.push($h('div',{class:'opts',style:'flex-direction:column'},opts.map(o=>chip(o,A[id]===o,()=>{setA(id,o);redraw()}))));
+    if(A[id]&&A[id].startsWith('Utiliser'))out.push($h('p',{class:'hint'},'Titres indicatifs, à comparer avec ton cours.'+(['seconde','premiere'].includes(P.levelId)?' Les programmes de maths de seconde et de première ont changé à la rentrée 2026 : vérifie-les avec ton professeur.':P.levelId==='terminale'?' Le programme de maths de terminale change à la rentrée 2027.':'')));
     if(A[id]&&A[id].startsWith('Laisser'))out.push($h('p',{class:'hint'},'L’IA proposera les chapitres à la fin, quand tu auras connecté ta clé. Sans clé, tes matières resteront vides.'));
     if(A[id]==='Coller ma liste de chapitres'){out.push($h('p',{class:'hint'},'Une ligne par chapitre. Pour chaque matière, écris son nom suivi de « : » sur une ligne, puis ses chapitres. Ou bien écris « Matière | Chapitre » sur chaque ligne.'),
       $h('textarea',{placeholder:'Maths :\nSuites\nLimites\nPhysique :\nMécanique',oninput:e=>{P.pasted=e.target.value;save()}},P.pasted||''))}

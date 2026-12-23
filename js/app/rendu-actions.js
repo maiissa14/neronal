@@ -78,7 +78,7 @@ function closeModal(){modal=null;render()}
 const mv=(n)=>{const e=$('#modal [name="'+n+'"]');return e?(e.type==='checkbox'?e.checked:e.classList.contains('ttin')&&window.normTime?normTime(e.value)||'':e.value):''};
 function newTask(o){return Object.assign({id:uid(),t:'',desc:'',cat:'Études',prio:1,date:'',time:'',est:30,due:'',status:'todo',goal:'',mand:false,rec:null,rem:null,subs:[],notes:'',rd:{},rep:0},o)}
 function toggleStage(id,k){
-  const x=cst(id);x.st=x.st||{};x.st[k]=x.st[k]?0:1;
+  const x=cst(id);x.st=x.st||{};if(k==='m'){x.m=stOf(id,'m')?3:5;x.st.m=0;return}x.st[k]=x.st[k]?0:1;
   if(k==='c'){
     if(x.st.c){x.cd=TODAY();if(!S.sessions.some(s=>s.cid===id&&s.type==='learn'))S.sessions.push({id:uid(),cid:id,type:'learn',date:TODAY(),start:'',dur:S.set.chapMin,real:0,done:true,note:'créée en cochant « cours appris »'})}
     else{delete x.cd;S.sessions=S.sessions.filter(s=>!(s.cid===id&&s.type==='learn'&&s.note==='créée en cochant « cours appris »'))}}
@@ -259,7 +259,7 @@ const CHG={
  propsel(el){PROP.ch[+el.dataset.i].on=el.checked},
  ctitle(el){mut(()=>{cst(el.dataset.id).t=el.value.trim()||CHS[el.dataset.id].t},'Titre modifié')},
  cdate(el){mut(()=>{if(el.value)cst(el.dataset.id).d=el.value;else delete cst(el.dataset.id).d},'Date modifiée')},
- mast(el){mut(()=>{cst(el.dataset.id).m=+el.value})},cmeth(el){mut(()=>{cst(el.dataset.id).meth=el.value})},
+ mast(el){mut(()=>{const x=cst(el.dataset.id);x.m=+el.value;if(x.st)x.st.m=0})},cmeth(el){mut(()=>{cst(el.dataset.id).meth=el.value})},
  csubj(el){mut(()=>{const x=cst(el.dataset.id);if(el.value)x.s=el.value;else delete x.s})},
  gtog(el){mut(()=>{const id=el.dataset.id;const g=goalsOf(id).slice();const i=g.indexOf(el.dataset.g);if(el.checked&&i<0)g.push(el.dataset.g);if(!el.checked&&i>=0)g.splice(i,1);cst(id).g=g})},
  cnote(el){UNDO.push(JSON.stringify(S));REDO=[];cst(el.dataset.id).n=el.value;persist()},

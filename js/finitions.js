@@ -9,7 +9,7 @@ const GROUPS=[['look','Apparence',/^(Apparence|Couleurs|Ouverture du site)/],
  ['data','Comptes et données',/^(Mes données|Sauvegarde|Google Agenda|IA|Questionnaire|Zone sensible)/],
  ['help','Aide',/./]];
 let cur='look';
-const PLANK=['chapRhythm','perWeek','examLead','perDay','hWd','hWe','chapMin','startHour','method'];
+const PLANK=['chapRhythm','perWeek','examLead','perDay','hWd','hWe','chapMin','revMin','best','startHour','method'];
 /* les réglages de rythme quittent la carte Apparence pour la rubrique Planification */
 function splitCard(m){
   const src=m.querySelector('#apprcard');if(!src||m.querySelector('#plancard'))return;
