@@ -101,6 +101,9 @@ ACT.wipeall=async function(){
   await wipe(true)};
 async function wipe(all){
   try{await AppFiles.clear()}catch(e){}
+  /* lecteur de cours : ses copies de travail et ses réglages */
+  for(const n of ['folio-library','folio-pages','folio-text'])try{indexedDB.deleteDatabase(n)}catch(e){}
+  try{Object.keys(localStorage).filter(k=>k.startsWith('folio.')).forEach(k=>localStorage.removeItem(k))}catch(e){}
   for(const k of Object.keys(localStorage))if(k.startsWith('espace_')){if(!all&&(k==='espace_gemini_key'||k==='espace_gemini_model'||k==='espace_last_export'))continue;localStorage.removeItem(k)}
   try{sessionStorage.clear()}catch(e){}
   location.reload()}
@@ -117,8 +120,7 @@ window.__aiProgram=async function(){
     try{const r=await sm.json('Propose la liste des chapitres du programme de la matière « '+sj.name+' », niveau « '+lvl+' » ('+(A['1.5']||'France')+'). Titres courts, dans l’ordre du programme, 8 à 25 titres. Réponds uniquement en JSON : {"chapters":["titre", ...]}',{label:'Chapitres proposés pour « '+sj.name+' »'});
       const L=(r.chapters||[]).map(x=>String(x).slice(0,120)).slice(0,30);
       window.__mutState(()=>{const si=S.subjects.indexOf(sj);L.forEach((t,n)=>{const id='C'+(si+1)+'_'+(n+1)+'_'+uid().slice(0,3);S.custom.push({id,s:sj.k,n:n+1,t,o:'',th:'',res:[],custom:1,ord:si*1000+n,goals:[(S.goals[0]||{}).id],code:(sj.name[0]||'?').toUpperCase()+(n+1)});S.cs[id]={s:sj.k}})},'Programme proposé par l’IA')}
-    catch(e){}}
-  window.__mutState(()=>{window.SCHEDULE(S,A,!!((A['3.2']||{}).date))},'Planning')};
+    catch(e){}}};
 window.__afterOnboarding=function(again){AppStorage.ask().then(()=>{if(view==='set')render()});setTimeout(()=>{try{render()}catch(e){}if(!again&&!(getProfile()||{}).tourDone)setTimeout(()=>window.startTour&&startTour(),400)},50)};
 ACT.tour=function(el){const s=el&&el.dataset?el.dataset.s:'';setTimeout(()=>startTour(s||undefined),100)};
 
