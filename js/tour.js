@@ -1,12 +1,15 @@
 /* Visite guidée : fond assombri, élément mis en lumière, flèche et bulle. Accessible au clavier. */
 (function(){
 const STEPS=[
+ /* ---- L'essentiel : les cinq étapes montrées à la première visite ---- */
+ {sec:'L’essentiel',v:'dash',click:'.ddots button[data-v="0"]',sel:['[data-a=startday]','.dhello'],t:'Ta journée',x:'Tout ce que tu as à faire est ici. « Commencer ma journée » te guide, une chose à la fois.'},
+ {sec:'L’essentiel',v:'dash',click:'.ddots button[data-v="0"]',sel:{tx:'À faire aujourd’hui'},t:'Ajouter et cocher',x:'Le bouton « + » ajoute un cours, une tâche ou un examen. Coche quand c’est fait.'},
+ {sec:'L’essentiel',v:'etu',sel:'.pjs,.main .pj',t:'Tes matières',x:'Ouvre une matière pour voir ses chapitres et y déposer tes cours. Un PDF s’ouvre comme un livre.'},
+ {sec:'L’essentiel',v:'study',sel:'[data-a=smartplan]',t:'Ton planning',x:'Choisis toi-même les jours, ou demande une proposition : tu acceptes ce que tu veux.'},
+ {sec:'L’essentiel',v:'js',sel:'.main .card',t:'Tes révisions',x:'Les cartes, les cours et les erreurs à revoir arrivent ici au bon moment. Le reste de la visite est dans Paramètres, « Aide ».'},
  /* ---- Tableau de bord ---- */
- {sec:'Tableau de bord',v:'dash',click:'.ddots button[data-v="0"]',sel:'#dpager',t:'Ton tableau de bord',x:'Un grand carré à pages : la première montre « Bonjour » et le cerveau. Tu reviens ici à tout moment avec « Tableau de bord » dans le menu.'},
- {sec:'Tableau de bord',v:'dash',click:'.ddots button[data-v="0"]',sel:'#brainslot',opt:1,t:'Le cerveau',x:'Chaque point est une zone de l’appli (Études, Perso, Pro). Touche une zone pour l’ouvrir. Le cerveau tourne tout seul.'},
- {sec:'Tableau de bord',v:'dash',click:'.ddots button[data-v="0"]',sel:'.dnext',t:'La petite flèche',x:'Touche la flèche, ou glisse vers la gauche, pour passer à la page suivante. Les points en bas indiquent où tu es.'},
- {sec:'Tableau de bord',v:'dash',click:'.ddots button[data-v="1"]',sel:{tx:'À faire aujourd’hui'},t:'À faire aujourd’hui',x:'Tout ce qui est prévu : cours, révisions, exercices, tâches, routines. Déplie une catégorie avec la flèche, coche ce qui est fait.'},
- {sec:'Tableau de bord',v:'dash',click:'.ddots button[data-v="1"]',sel:{tx:'Cette semaine'},t:'Cette semaine',x:'Chaque pastille est un jour, avec le nombre de chapitres prévus. Touche un jour pour voir son détail.'},
+ {sec:'Tableau de bord',v:'dash',click:'.ddots button[data-v="0"]',sel:{tx:'Cette semaine'},t:'Cette semaine',x:'Chaque pastille est un jour, avec le nombre de chapitres prévus. Touche un jour pour voir son détail.'},
+ {sec:'Tableau de bord',v:'dash',click:'.ddots button[data-v="1"]',sel:'#brainslot',opt:1,t:'Le cerveau',x:'La flèche en haut mène à la deuxième page. Chaque point est une zone de l’appli : touche-la pour l’ouvrir.'},
  /* ---- Calendrier ---- */
  {sec:'Calendrier',v:'cal',sel:'.main .tabs',t:'Calendrier : cinq vues',x:'Jour, Semaine, Mois, Année et Échéances. Change de vue avec ces onglets.'},
  {sec:'Calendrier',v:'cal',click:{tx:'Semaine',in:'.main .tab'},sel:'.main .tabs ~ *',t:'La vue Semaine',x:'Tes séances, tes événements et tes routines, jour par jour. Touche un élément pour le modifier ou le déplacer.'},
@@ -125,7 +128,8 @@ function end(){if(!ov)return;ov.remove();ov=null;document.removeEventListener('k
   if(prev&&prev.focus)try{prev.focus()}catch(_){}}
 const rs=()=>{if(ov&&list[i]){const e=find(list[i]);if(e)place(list[i],e)}};
 window.startTour=function(sec){
-  if(ov)return;prev=document.activeElement;
+  if(ov)return;if(!sec)sec='L’essentiel';else if(sec==='*')sec='';/* « * » : toute la visite */
+prev=document.activeElement;
   list=prepare(sec);if(!list.length){try{toast('Rien à montrer pour cette rubrique')}catch(_){}return}
   ov=document.createElement('div');ov.id='tour';ov.setAttribute('role','dialog');ov.setAttribute('aria-modal','true');ov.setAttribute('aria-labelledby','tt-h');
   spot=document.createElement('div');spot.className='tt-s';bub=document.createElement('div');bub.className='tt-bub';

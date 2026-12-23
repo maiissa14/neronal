@@ -63,7 +63,7 @@ const _r=render;render=function(){const x=_r.apply(this,arguments);try{tag()}cat
 
 /* ---------- menu : « Supprimer » un onglet (espace supprimé, page retirée du menu et rétablissable) ---------- */
 (function(){
-const BASE={goals:'Objectifs',etu:'Études',perso:'Perso',pro:'Pro',rout:'Routines et habitudes',avis:'Avis',cal:'Calendrier',study:'Planning',js:'Mes révisions',anki:'Flashcards',tasks:'Projets scolaires',stats:'Suivi et statistiques',sleep:'Sommeil',routs:'Mes routines',stage:'Stages'};
+const BASE={goals:'Objectifs',etu:'Études',perso:'Perso',pro:'Pro',rout:'Routines et habitudes',avis:'Avis',cal:'Calendrier',study:'Planning',js:'Mes révisions',anki:'Flashcards',tasks:'Tâches et projets',ex:'Exercices et annales',res:'Mes cours',stats:'Suivi et statistiques',sleep:'Sommeil',routs:'Mes routines',stage:'Stages'};
 function hideNav(){const side=document.querySelector('.side');if(!side)return;const H=(S.set&&S.set.hide)||[];
   side.querySelectorAll('.nav[data-v]').forEach(b=>{b.style.display=''});
   side.querySelectorAll('.nav[data-v]').forEach(b=>{if(!H.includes(b.dataset.v)||b.classList.contains('sub'))return;b.style.display='none';if(b.classList.contains('grp')){let n=b.nextElementSibling;while(n&&n.classList.contains('sub')){n.style.display='none';n=n.nextElementSibling}}})}
@@ -119,5 +119,5 @@ const _cm=closeModal;closeModal=window.closeModal=function(){const b=document.ge
 (function(){const a=ACT.addsubj;if(!a)return;ACT.addsubj=function(){const n=(S.subjects||[]).length;const r=a.apply(this,arguments);setTimeout(()=>{const L=S.subjects||[];if(L.length>n){const x=L[L.length-1];window.__pickSubjIcon&&__pickSubjIcon(x.k)}},80);return r}})();
 
 /* ---------- astuce unique : appui long pour modifier ---------- */
-(function(){const K='espace_tip_lp';const _r=render;render=function(){const x=_r.apply(this,arguments);try{if(localStorage.getItem(K))return x;const m=document.querySelector('.main');if(!m||!m.querySelector('[data-chid],[data-sjk]'))return x;localStorage.setItem(K,'1');setTimeout(()=>toast(matchMedia('(pointer:coarse)').matches?'Astuce : appuie longtemps sur une matière ou un chapitre pour le renommer ou le supprimer':'Astuce : clic droit ou « ⋯ » sur une matière ou un chapitre pour le renommer ou le supprimer'),600)}catch(e){}return x}})();
+(function(){const K='espace_tip_lp';const _r=render;render=function(){const x=_r.apply(this,arguments);try{if(localStorage.getItem(K)||document.getElementById('tour')||!(getProfile()||{}).tourDone)return x;const m=document.querySelector('.main');if(!m||!m.querySelector('[data-chid],[data-sjk]'))return x;localStorage.setItem(K,'1');setTimeout(()=>toast(matchMedia('(pointer:coarse)').matches?'Astuce : appuie longtemps sur une matière ou un chapitre pour le renommer ou le supprimer':'Astuce : clic droit ou « ⋯ » sur une matière ou un chapitre pour le renommer ou le supprimer'),600)}catch(e){}return x}})();
 

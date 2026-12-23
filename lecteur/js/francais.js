@@ -24,6 +24,8 @@
     [/^(.+): hold for its settings$/, (m, a) => a.split(', ').map((x, i) => { const v = D[x] || D[x[0].toUpperCase() + x.slice(1)] || x; return i ? v.toLowerCase() : v; }).join(', ') + ' : maintiens pour ses réglages'], [/^(\d+) pages?$/, '$1 page(s)'], [/^(.+), (\d+) pages$/, '$1, $2 pages'], [/^(\d+) books?$/, '$1 livre(s)'], [/^(\d+) percent read$/, '$1 % lus'], [/^(\d+) minutes$/, '$1 minutes'], [/^(\d+) more to come$/, 'encore $1 à venir'],
     [/^Exported with (\d+) marks?$/, 'Exporté avec $1 marque(s)'], [/^Export failed: /, 'Échec de l’export : '], [/^Import failed: /, 'Échec de l’import : '], [/^Could not start: /, 'Démarrage impossible : '], [/^Arrange the shelf: .*$/, 'Ranger l’étagère'], [/^(\d+) already here$/, '$1 déjà là'], [/^(\d+) books? saved$/, '$1 livre(s) enregistré(s)'], [/^Nothing new for /, 'Rien de nouveau pour '], [/^candle, (\d+) minutes left$/, 'bougie, encore $1 minutes'],
     [/^(\d+) added to /, '$1 ajouté(s) à '],
+    [/^(.+) as it came$/, (m, a) => (D[a] || a) + ', comme au départ'],
+    [/^([\d.]+) (KB|MB|GB) of ([\d.]+) (KB|MB|GB)$/, (m, a, u, b, w) => { const f = { KB: 'Ko', MB: 'Mo', GB: 'Go' }; return a.replace('.', ',') + ' ' + f[u] + ' sur ' + b.replace('.', ',') + ' ' + f[w]; }],
   ];
   const fr = (s) => {
     const t = s.trim();

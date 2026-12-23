@@ -46,7 +46,10 @@ window.drivePush=async function(){
   try{const files=await list(),byName=Object.fromEntries(files.map(f=>[f.name,f.id])),m=meta();
     const state=new Blob([JSON.stringify({app:'espace-revisions',version:1,date:new Date().toISOString(),profile:getProfile(),state:__getState()})],{type:'application/json'});
     m.stateId=await put('state.json',state,byName['state.json']);
-    for(const[id,rec]of await AppFiles.all()){const n='file_'+id,mk=id.startsWith('marks_')?(await rec.blob.text()).slice(0,40)+rec.blob.size:'';if(byName[n]&&(!mk||(m.mk||{})[id]===mk))continue;await put(n,new Blob([rec.blob],{type:rec.type||'application/octet-stream'}),mk?byName[n]:undefined);if(mk)(m.mk??={})[id]=mk}
+    const used=usedFiles(JSON.stringify(__getState()));
+    /* un fichier retiré de l'appli est aussi retiré de la copie Drive */
+    for(const f of files)if(f.name.startsWith('file_')&&!used(f.name.slice(5))){await api('drive/v3/files/'+f.id,{method:'DELETE'}).catch(()=>{});if(m.mk)delete m.mk[f.name.slice(5)]}
+    for(const[id,rec]of await AppFiles.all()){if(!used(id))continue;const n='file_'+id,mk=id.startsWith('marks_')?(await rec.blob.text()).slice(0,40)+rec.blob.size:'';if(byName[n]&&(!mk||(m.mk||{})[id]===mk))continue;await put(n,new Blob([rec.blob],{type:rec.type||'application/octet-stream'}),mk?byName[n]:undefined);if(mk)(m.mk??={})[id]=mk}
     m.linked=true;m.last=Date.now();m.dirty=false;m.fp=fp();setMeta(m);setStatus('Sauvegardé dans Google Drive à '+new Date().toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'}))}
   catch(e){setStatus(e.message)}finally{busy=false}};
 /* lecture : renvoie {profile,state,date} et recopie les fichiers */

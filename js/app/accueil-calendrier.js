@@ -24,7 +24,7 @@ function vEtu(){const t=TODAY(),T=tab.study||(tab.study={t:'plan',from:TODAY(),f
   const lateT=S.tasks.filter(x=>x.status!=='done'&&x.date&&x.date<t&&!(x.rec&&x.rec.f));
   const dl=S.deadlines.filter(d=>d.date&&d.date>=addD(t,-7)&&(!d.done||d.date>=t)).sort((a,b)=>a.date<b.date?-1:1).slice(0,6);
   const pr=progress(),rv=dueReviews();
-  return `<div class="top"><div><h1>Études</h1><div class="sub">${pr.done} / ${pr.n} chapitres terminés · ${rv.length} révision(s) à faire</div></div><div class="row"><button class="btn" data-a="go" data-v="ex">Exercices, annales et erreurs</button></div></div>
+  return `<div class="top"><div><h1>Études</h1><div class="sub">${pr.done} / ${pr.n} chapitres terminés · ${window.revCount?revCount():rv.length} élément(s) à réviser aujourd’hui</div></div><div class="row"><button class="btn" data-a="go" data-v="ex">Exercices, annales et erreurs</button></div></div>
   <div style="margin:0 0 16px"><div id="brainslot" data-mode="subj" aria-label="Cerveau 3D : touche une matière pour ouvrir ses ressources"></div></div>
   <div class="row" style="justify-content:space-between;align-items:end;flex-wrap:wrap;gap:8px"><h2 class="sec" style="margin:0">Tes matières</h2><div class="row" style="gap:6px;flex-wrap:wrap"><input id="nsn" placeholder="Nouvelle matière" aria-label="Nom de la nouvelle matière" style="padding:9px;min-width:180px"><input id="nsc" type="color" value="#5e8bff" aria-label="Couleur de la matière" style="width:44px;height:40px;padding:2px"><button class="btn pri" data-a="addsubj">+ Matière</button></div></div><div class="pjs" style="margin-top:12px">${subjCards()}</div>
   <div class="dash" style="margin-top:16px">${progCard(pr)}<div class="card c6"><h2>Prochaines échéances</h2>${dl.map(d=>dlRow(d,{edit:false})).join('')||'<div class="mut">Aucune échéance datée.</div>'}<div style="margin-top:8px"><button class="btn sm" data-a="go" data-v="goals">Tous les objectifs</button></div></div>
@@ -42,12 +42,14 @@ function dashAlert(t,late,lateT,dl){
   const due=S.tasks.filter(x=>x.status!=='done'&&x.due&&x.due<t&&!(x.rec&&x.rec.f)&&!lateT.includes(x)).length;
   const go=(v,l)=>`<button class="btn sm" data-a="go" data-v="${v}">${l}</button>`,L=[];
   if(next)L.push(`<div><b>Prochaine échéance :</b> ${esc(next.t)} · ${cdown(next.date)} ${go('goals','Voir')}</div>`);
+  const past=S.deadlines.filter(d=>d.date&&!d.done&&d.date<t&&d.date>=addD(t,-90)).length;if(past)L.push(`<div><b>${past} échéance(s) passée(s)</b> à cocher ou à déplacer <button class="btn sm" data-a="calmode" data-v="dl" data-go="1">Voir</button></div>`);
   if(late.length)L.push(`<div><b>${late.length} chapitre(s) en retard</b> <button class="btn sm" data-a="replan">Replanifier</button></div>`);
   if(lateT.length+due)L.push(`<div><b>${lateT.length+due} tâche(s) en retard</b> ${go('tasks','Voir')}</div>`);
   const ld=window.dayLoad?dayLoad(t):null;if(ld&&ld.max!=null&&ld.need>ld.max+20)L.push(`<div><b>Journée chargée :</b> ${dur(ld.need)} de travail prévu pour ${ld.max?dur(ld.max):'0 min'} disponible <button class="btn sm" data-a="lighten">Alléger</button></div>`);
-  const rq=window.revCount?revCount():0;if(rq)L.push(`<div><b>${rq} élément(s) à réviser aujourd’hui</b> ${go('js','Réviser')}</div>`);
   if(todo)L.push(`<div>${todo} chapitre(s) sans date. ${go('study','Choisir les jours')} <button class="btn sm" data-a="smartplan">Proposer un planning</button></div>`);
-  return L.length?`<div class="banner dalert">${L.join('')}</div>`:''}
+  const rem=dueReminders();if(rem.length)L.push(`<div><b>Rappels :</b> ${rem.slice(0,5).map(r=>esc(r.t)+' ('+r.when+')').join(' · ')} <button class="btn sm" data-a="remok">Vu</button></div>`);
+  /* deux lignes au plus ; le reste se déplie */
+  return L.length?`<div class="banner dalert">${L.slice(0,2).join('')}${L.length>2?`<details data-acc="dal" ${accOpen.has('dal')?'open':''}><summary>${L.length-2} autre(s) point(s)</summary>${L.slice(2).join('')}</details>`:''}</div>`:''}
 function vDash(){
   const t=TODAY();const items=dayItems(t);
   const late=allIds().filter(id=>planned(id)&&planned(id)<t&&!isDone(id)).sort((a,b)=>planned(a)<planned(b)?-1:1);
@@ -55,12 +57,10 @@ function vDash(){
   const dl=S.deadlines.filter(d=>d.date&&d.date>=addD(t,-7)&&(!d.done||d.date>=t)).sort((a,b)=>a.date<b.date?-1:1).slice(0,6);
   const rv=dueReviews();
   const pr=progress();const bySub=SUBJ_ORDER.map(g=>{const p=progress(id=>CHS[id].s===g);return{g,...p}}).filter(b=>b.n>0);
-  const rem=dueReminders();
   const wk=Array.from({length:7},(_,i)=>addD(mondayOf(t),i));
   const mx=SUBJ_ORDER.slice(0,4);const sd=(tab.dash&&tab.dash.day)||t;
   return`${heroBrain(t)}
     ${dashAlert(t,late,lateT,dl)}
-    ${rem.length?`<div class="banner"><b>Rappels :</b> ${rem.slice(0,5).map(r=>esc(r.t)+' ('+r.when+')').join(' · ')} <button class="btn sm" data-a="remok">Vu</button></div>`:''}
   <div class="dash">
   <div class="card c12" style="grid-column:1/-1"><h2>Cette semaine</h2><div style="display:grid;grid-template-columns:repeat(7,1fr);gap:8px">${wk.map(d=>{const n=dayItems(d);const c=n.filter(i=>i.k==='ch').length;return`<button class="btn" style="padding:8px 0;${d===sd?'border-color:var(--ink);background:color-mix(in srgb,var(--ink) 12%,transparent)':''}" data-a="dashday" data-date="${d}" aria-pressed="${d===sd}"><div class="tag">${DOW[P(d).getDay()]}</div><b>${P(d).getDate()}</b><div class="tag">${c?c+' ch.':'·'}</div></button>`}).join('')}</div></div>
   ${accToday(sd===t?items:dayItems(sd),sd)}
@@ -158,7 +158,7 @@ function calLbl(c){const d=new Date((c.date||TODAY())+'T12:00:00');const f=(o)=>
   return'Échéances'}
 function vCal(){
   const c=tab.cal||(tab.cal={mode:'week',date:TODAY()});const t=TODAY();
-  const nav=`<div class="row"><button class="btn ico" data-a="calnav" data-v="-1">‹</button><b class="callbl" style="min-width:118px;text-align:center">${calLbl(c)}</b><button class="btn ico" data-a="calnav" data-v="1">›</button>${calLbl(c)!==calLbl({mode:c.mode,date:t})?'<button class="btn sm" data-a="caltoday">Aujourd’hui</button>':''}<button class="btn pri" data-a="caladd" data-date="${(c.mode==='day'||c.mode==='week'||c.mode==='month')?c.date:t}">+ Ajouter</button></div>`;
+  const still=c.mode==='dl'||c.mode==='edt',nav=`<div class="row">${still?'':`<button class="btn ico" data-a="calnav" data-v="-1">‹</button><b class="callbl" style="min-width:118px;text-align:center">${calLbl(c)}</b><button class="btn ico" data-a="calnav" data-v="1">›</button>`}${still?'':calLbl(c)!==calLbl({mode:c.mode,date:t})?'<button class="btn sm" data-a="caltoday">Aujourd’hui</button>':''}<button class="btn pri" data-a="caladd" data-date="${(c.mode==='day'||c.mode==='week'||c.mode==='month')?c.date:t}">+ Ajouter</button></div>`;
   const modes=[['day','Jour'],['week','Semaine'],['month','Mois'],['year','Année'],['dl','Échéances'],['edt','Emploi du temps']];
   let title='',body='';
   const d=c.date;
@@ -173,9 +173,9 @@ function vCal(){
   }else if(c.mode==='month'){
     const dd=P(d);title=MONL[dd.getMonth()]+' '+dd.getFullYear();
     const first=iso(new Date(dd.getFullYear(),dd.getMonth(),1));const st=mondayOf(first);
-    body=`<div class="month">${['lun.','mar.','mer.','jeu.','ven.','sam.','dim.'].map(x=>`<div class="mh">${x}</div>`).join('')}${Array.from({length:42},(_,i)=>{const x=addD(st,i);const its=dayItems(x);const inm=P(x).getMonth()===dd.getMonth();
+    body=`<div class="month">${['lun.','mar.','mer.','jeu.','ven.','sam.','dim.'].map(x=>`<div class="mh">${x}</div>`).join('')}${Array.from({length:42},(_,i)=>{const x=addD(st,i);const its=dayItems(x).filter(i=>S.set.calRt||(i.k!=='rt'&&i.k!=='sleep'));const inm=P(x).getMonth()===dd.getMonth();
      const chs=its.filter(i=>i.k==='ch'),oth=its.filter(i=>i.k!=='ch');
-     return`<div class="${inm?'':'out'} ${x===t?'tdy':''}" data-drop="${x}" data-day="${x}"><span class="dn" data-a="goday" data-date="${x}" style="cursor:pointer">${P(x).getDate()}</span>${oth.slice(0,3).map(i=>itemChip(i,x)).join('')}${chs.slice(0,3).map(i=>itemChip(i,x)).join('')}${its.length>6?`<span class="tiny">+${its.length-6}</span>`:''}</div>`}).join('')}</div>`;
+     return`<div class="${inm?'':'out'} ${x===t?'tdy':''}" data-drop="${x}" data-day="${x}"><span class="dn" data-a="goday" data-date="${x}" style="cursor:pointer">${P(x).getDate()}</span>${oth.slice(0,3).map(i=>itemChip(i,x)).join('')}${chs.slice(0,3).map(i=>itemChip(i,x)).join('')}${its.length>6?`<span class="tiny">+${its.length-6}</span>`:''}</div>`}).join('')}</div><label class="row sm" style="gap:8px;margin-top:8px"><input type="checkbox" data-c="calrt" ${S.set.calRt?'checked':''}> Afficher les routines et le sommeil dans le mois</label>`;
   }else if(c.mode==='year'){
     const y=P(d).getFullYear();title=String(y);
     body=`<div class="grid g3">${Array.from({length:12},(_,m)=>{const f=new Date(y,m,1);const n=new Date(y,m+1,0).getDate();const off=(f.getDay()+6)%7;
@@ -183,8 +183,8 @@ function vCal(){
   }else if(c.mode==='edt'&&window.edtView){title='Emploi du temps';body=edtView();
   }else{
     title='Échéances et concours';
-    const L=S.deadlines.slice().sort((a,b)=>(a.date||'9999')<(b.date||'9999')?-1:1);
-    body=`<div class="card">${L.map(x=>dlRow(x,{goal:1,notes:1})).join('')||'<div class="mut">Aucune échéance.</div>'}</div>`;
+    const L=S.deadlines.slice().sort((a,b)=>(a.date||'9999')<(b.date||'9999')?-1:1),isP=x=>x.date&&x.date<t,R=l=>l.map(x=>dlRow(x,{goal:1,notes:1})).join(''),up=L.filter(x=>!isP(x)),old=L.filter(isP).reverse();
+    body=`<div class="card"><h2>À venir</h2>${R(up)||'<div class="mut">Aucune échéance à venir.</div>'}</div>${old.length?`<div class="card" style="margin-top:12px"><h2>Passées</h2>${R(old)}</div>`:''}`;
   }
   return`<div class="top"><div><h1>Calendrier</h1><div class="sub">${esc(title)}</div></div><div class="row">${nav}</div></div>
   <div class="tabs">${modes.map(m=>`<button class="tab ${c.mode===m[0]?'on':''}" data-a="calmode" data-v="${m[0]}">${m[1]}</button>`).join('')}</div>${body}

@@ -45,6 +45,7 @@ const tmin=t=>{const m=/^(\d{1,2}):(\d{2})/.exec(t||'');return m&&+m[1]<24&&+m[2
 const mt=m=>pad(Math.floor(m/60))+':'+pad(m%60);
 const dur=m=>m>=60?(Math.floor(m/60)+'h'+(m%60?pad(m%60):'')):m+' min';
 const ICON={
+ loupe:'<circle cx="11" cy="11" r="6.5"/><path d="M16 16l5 5"/>',
  home:'<path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
  cal:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
  book:'<path d="M4 4h6a3 3 0 0 1 3 3v14a2 2 0 0 0-2-2H4zM20 4h-6a3 3 0 0 0-1 .2V21a2 2 0 0 1 2-2h5z"/>',
@@ -318,6 +319,7 @@ function convertWork(){
     if(stMan(s.cid,'c')){s.type='rev';return true}
     const d=planned(s.cid);if(d&&d!==s.date&&S.slots&&S.slots[d]&&S.slots[d][s.cid]){s.type='suite';return true}
     cst(s.cid).d=s.date;slot(s.date,s.cid,tmin(s.start),s.dur||60);return false});
+  S.events=S.events.filter(e=>{if(e.type!=='task')return true;const a=tmin(e.start),b=tmin(e.end);S.tasks.push(newTask({t:e.t,date:e.date||'',time:e.start||'',est:a!=null&&b>a?b-a:30,cat:e.cat||'Études',notes:e.notes||'',rec:e.rec||null}));return false});
   if(!S.wkV){S.wkV=1;for(const s of S.sessions)if(s.type==='learn'&&s.cid&&CHS[s.cid]&&!stMan(s.cid,'c')){const x=cst(s.cid);(x.st=x.st||{}).c=1;x.cd=x.cd||s.date}}
   for(const r of S.routines)if(!(r.steps||[]).length)r.steps=[{id:uid(),t:r.name||'Fait'}];
   for(const d of Object.keys(S.slots||{}))for(const k of Object.keys(S.slots[d])){let to=d;
@@ -395,7 +397,7 @@ function chRow(id,o={}){
   ${rt?`<span class="tag">${rd}/${rt}</span>`:''}${m?`<span class="pill">maîtrise ${m}/5</span>`:''}
   ${o.move?`<button class="btn sm" data-a="movech" data-id="${id}">Déplacer</button>`:''}</div>`}
 function itemChip(it,date){
-  const cls=it.done?'dn':'';const st=it.ol?'':`background:${it.col}`;
+  const cls=it.done?'cdn':'';const st=it.ol?'':`background:${it.col}`;
   const act=it.k==='jn'?'jday':it.k==='due'?'edittask':it.k==='slot'?(it.id?'fiche':'goday'):it.k==='ch'||it.k==='fc'?'fiche':it.k==='ses'?'editses':it.k==='ev'?'editev':it.k==='task'?'edittask':it.k==='dl'?'editdl':'rtday';
   const drag=it.k==='ch'?`draggable="true" data-drag="ch:${it.id}"`:it.k==='task'?`data-drag="t:${it.id}"`:'';
   return`<button class="chip ${it.ol?'ol':''} ${cls}" style="${st}" data-a="${act}" data-id="${it.id}" data-date="${date}" ${drag} title="${esc(it.t)}">${kindIc(it)}${it.k==='ch'?'<b>'+chCode(it.id)+'</b>':''}${it.st!=null&&!it.all?mt(it.st)+' ':''}${esc(it.t)}</button>`}

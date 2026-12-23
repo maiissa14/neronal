@@ -122,7 +122,7 @@ window.__aiProgram=async function(){
       window.__mutState(()=>{const si=S.subjects.indexOf(sj);L.forEach((t,n)=>{const id='C'+(si+1)+'_'+(n+1)+'_'+uid().slice(0,3);S.custom.push({id,s:sj.k,n:n+1,t,o:'',th:'',res:[],custom:1,ord:si*1000+n,goals:[(S.goals[0]||{}).id],code:(sj.name[0]||'?').toUpperCase()+(n+1)});S.cs[id]={s:sj.k}})},'Programme proposé par l’IA')}
     catch(e){}}};
 window.__afterOnboarding=function(again){AppStorage.ask().then(()=>{if(view==='set')render()});setTimeout(()=>{try{render()}catch(e){}if(!again&&!(getProfile()||{}).tourDone)setTimeout(()=>window.startTour&&startTour(),400)},50)};
-ACT.tour=function(el){const s=el&&el.dataset?el.dataset.s:'';setTimeout(()=>startTour(s||undefined),100)};
+ACT.tour=function(el){const s=el&&el.dataset?el.dataset.s:'';setTimeout(()=>startTour(s||'*'),100)};
 
 
 /* ---------- Objectifs liés : matières, chapitres, fichiers, tâches, projets, échéances ---------- */

@@ -10,6 +10,7 @@ window.avisEnabled=on;
 const DB=()=>'https://firestore.googleapis.com/v1/projects/'+fb().projectId+'/databases/(default)/documents/avis';
 const K='espace_avis_sess';
 let sess=null,gsi=null,list=null,loading=false,msg='';
+const frErr=e=>/fetch|network|load failed/i.test(e&&e.message||'')?'Connexion impossible : vérifie ton réseau, puis réessaie.':(e&&e.message)||'Erreur inconnue';
 const load=()=>{try{sess=JSON.parse(sessionStorage.getItem(K)||'null')}catch(e){sess=null}};
 const store=()=>{try{sess?sessionStorage.setItem(K,JSON.stringify(sess)):sessionStorage.removeItem(K)}catch(e){}};
 load();
@@ -48,7 +49,7 @@ async function fetchList(){
     if(r.status===403&&admin){sess.admin=false;store();return fetchList()}
     if(!r.ok)throw new Error('Lecture impossible ('+r.status+')');
     list=(await r.json()).filter(x=>x.document).map(x=>val(x.document)).sort((a,b)=>(b.date||'')<(a.date||'')?-1:1)}
-  catch(e){msg=e.message;list=list||[]}
+  catch(e){msg=frErr(e);list=list||[]}
   loading=false;if(view==='avis')render()}
 async function save(o){
   const t=await token(),body={fields:{name:{stringValue:o.name},text:{stringValue:o.text},rating:{integerValue:String(o.rating||0)},hidden:{booleanValue:false},date:{timestampValue:new Date().toISOString()}}};
@@ -87,17 +88,17 @@ VIEWS.avis=function(){
 const _r=window.render;
 window.render=function(){_r();if(view==='avis'&&on()&&!sess)mountBtn()};
 async function mountBtn(){const el=document.getElementById('avgsi');if(!el||el.dataset.m)return;el.dataset.m=1;
-  try{await loadGsi();google.accounts.id.initialize({client_id:cid(),callback:async r=>{try{await signIn(r.credential);list=null;msg='';render()}catch(e){msg=e.message;render()}}});
-    google.accounts.id.renderButton(el,{theme:'outline',size:'large',text:'signin_with',locale:'fr'})}catch(e){msg=e.message;const m=document.getElementById('avmsg');if(m)m.textContent=msg}}
+  try{await loadGsi();google.accounts.id.initialize({client_id:cid(),callback:async r=>{try{await signIn(r.credential);list=null;msg='';render()}catch(e){msg=frErr(e);render()}}});
+    google.accounts.id.renderButton(el,{theme:'outline',size:'large',text:'signin_with',locale:'fr'})}catch(e){msg=frErr(e);const m=document.getElementById('avmsg');if(m)m.textContent=msg}}
 ACT.avsend=async function(){
   const text=($('#avtext')||{}).value.trim(),m=$('#avmsg');
   if(!$('#avcons').checked){m.textContent='Coche la case pour publier.';return}
   if(text.length<3){m.textContent='Écris au moins quelques mots.';return}
   const name=maskName(sess.first,sess.last,sess.mode);
-  try{m.textContent='Envoi…';await save({name,text:text.slice(0,1000),rating:+$('#avrate').value});msg='Merci ! Ton avis est publié.';list=null;render()}catch(e){m.textContent=e.message}};
-ACT.avdel=async function(){if(!await confirmDlg('Supprimer mon avis ?','Il disparaît du site immédiatement.','Supprimer'))return;try{await del(sess.uid);msg='Avis supprimé.';list=null;render()}catch(e){toast(e.message)}};
+  try{m.textContent='Envoi…';await save({name,text:text.slice(0,1000),rating:+$('#avrate').value});msg='Merci ! Ton avis est publié.';list=null;render()}catch(e){m.textContent=frErr(e)}};
+ACT.avdel=async function(){if(!await confirmDlg('Supprimer mon avis ?','Il disparaît du site immédiatement.','Supprimer'))return;try{await del(sess.uid);msg='Avis supprimé.';list=null;render()}catch(e){toast(frErr(e))}};
 ACT.avout=function(){sess=null;store();list=null;msg='';render()};
-ACT.avhide=async function(el){try{await hide(el.dataset.id,el.dataset.v==='1');list=null;render()}catch(e){toast(e.message)}};
-ACT.avrm=async function(el){if(!await confirmDlg('Supprimer cet avis ?','Suppression définitive.','Supprimer'))return;try{await del(el.dataset.id);list=null;render()}catch(e){toast(e.message)}};
+ACT.avhide=async function(el){try{await hide(el.dataset.id,el.dataset.v==='1');list=null;render()}catch(e){toast(frErr(e))}};
+ACT.avrm=async function(el){if(!await confirmDlg('Supprimer cet avis ?','Suppression définitive.','Supprimer'))return;try{await del(el.dataset.id);list=null;render()}catch(e){toast(frErr(e))}};
 document.addEventListener('change',e=>{const t=e.target;if(t.id==='avmode'&&sess){sess.mode=t.value;store();const p=document.getElementById('avprev');if(p)p.textContent=maskName(sess.first,sess.last,sess.mode)}});
 })();

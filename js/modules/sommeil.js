@@ -64,7 +64,7 @@ ACT.sleepsave=function(){const d=(tab.rout&&tab.rout.date)||TODAY(),b=document.g
   mut(()=>{log()[d]={bed:b,wake:w,m:dur(b,w),q:qq?+qq.value:(log()[d]||{}).q||0}},'Nuit enregistrée');render();toast('Nuit enregistrée')};
 ACT.sleepdel=function(){const d=(tab.rout&&tab.rout.date)||TODAY();mut(()=>{delete log()[d]},'Nuit effacée');render()};
 document.addEventListener('change',e=>{const el=e.target;if(!el.dataset)return;
-  if(el.dataset.c==='slcfg'){const k=el.dataset.k,v=el.type==='checkbox'?el.checked:el.value;if(v!==''){setCfg({[k]:v},'Réglages du sommeil');render()}}
+  if(el.dataset.c==='slcfg'){const k=el.dataset.k,v=el.type==='checkbox'?el.checked:normTime(el.value);if(!v&&el.type!=='checkbox'){toast('Heure non comprise : écris par exemple 23:00');render();return}{setCfg({[k]:v},'Réglages du sommeil');render()}}
   else if(el.name==='sl_q'){document.querySelectorAll('.chipq').forEach(l=>{const on=l.querySelector('input').checked;l.classList.toggle('on',on);l.style.background=on?'color-mix(in srgb,var(--ac,#8e8e93) 30%,transparent)':''})}});
 window.__sleepCfg=cfg;window.__sleepTarget=target;
 })();

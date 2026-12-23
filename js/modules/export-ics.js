@@ -31,7 +31,7 @@ document.addEventListener('change',e=>{const el=e.target;if(!el.dataset)return;
   else if(el.dataset.c==='icsk'){const c=cfg();mut(()=>{const h=new Set(c.hide);el.checked?h.delete(el.dataset.k):h.add(el.dataset.k);S.set.ics=Object.assign({},c,{hide:[...h]})},'Types exportés')}});
 const sv=VIEWS.set;VIEWS.set=function(){let h=sv.apply(this,arguments);const c=cfg();
   const ck=(m,l)=>`<label class="row" style="gap:6px;margin:3px 0"><input type="checkbox" data-c="icsal" data-m="${m}" ${c.al.includes(m)?'checked':''}> ${l}</label>`;
-  const kk=Object.keys(KIND).map(k=>`<label class="row" style="gap:6px;margin:3px 0"><input type="checkbox" data-c="icsk" data-k="${k}" ${c.hide.includes(k)?'':'checked'}> ${KIND[k]}s</label>`).join('');
+  const kk=Object.keys(KIND).map(k=>`<label class="row" style="gap:6px;margin:3px 0"><input type="checkbox" data-c="icsk" data-k="${k}" ${c.hide.includes(k)?'':'checked'}> ${{ch:'Chapitres à apprendre',jn:'Révisions',ses:'Séances',ev:'Événements',task:'Tâches',dl:'Échéances',fc:'Flashcards',rt:'Routines'}[k]}</label>`).join('');
   const card=`<div class="card lk-card"><h2>Rappels sur ton calendrier</h2>
    <div class="sm" style="margin-bottom:8px"><b>Notifications du site.</b> Sur iPhone et iPad (iOS 16.4 ou plus), le site ne peut envoyer des notifications que s’il est ajouté à l’écran d’accueil (Partager, puis « Sur l’écran d’accueil »). Comme il n’y a pas de serveur, elles n’arrivent que lorsque le site est ouvert.</div>
    <div class="sm" style="margin-bottom:8px"><b>Solution fiable : exporter vers ton calendrier.</b> Le fichier contient tes tâches, événements, séances, échéances et chapitres planifiés à venir, avec des alertes gérées par Apple Calendrier ou Google Agenda, même quand le site est fermé.</div>
