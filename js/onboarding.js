@@ -38,7 +38,7 @@ const Q=[
 {id:'2.6',off:1,t:'Dans quelle langue sont tes cours ?',type:'single',opts:['Français','Anglais','Les deux'],show:()=>zone('Études')},
 {id:'2.7',s:1,t:'Comment remplit-on ton programme (la liste de chapitres) ?',type:'program',show:()=>zone('Études')&&P.subjects.length>0},
 {id:'2.8',off:1,t:'Où en es-tu dans ton programme ?',type:'single',opts:['Je n’ai pas commencé','J’avance à peu près au bon rythme','J’ai du retard','J’ai de l’avance'],show:()=>zone('Études')&&A['2.7']&&A['2.7']!=='Commencer vide, j’ajoute moi-même'},
-{id:'2.9',t:'Quels supports de cours utilises-tu ?',type:'multi',opts:['PDF','Photos de cahier','Documents Word','Notes en Markdown ou texte','Cours en ligne (Moodle, vidéos)','Livres'],show:()=>zone('Études')},
+{id:'2.9',off:1,t:'Quels supports de cours utilises-tu ?',type:'multi',opts:['PDF','Photos de cahier','Documents Word','Notes en Markdown ou texte','Cours en ligne (Moodle, vidéos)','Livres'],show:()=>zone('Études')},
 {id:'2.10',t:'Fais-tu des exercices et des annales ?',type:'single',opts:['Jamais','Parfois','Souvent'],show:()=>zone('Études'),hint:'Tu les places toi-même dans le planning (ou l’IA, si tu l’actives) : rien n’est posé au hasard.'},
 {id:'2.10b',t:'Combien de jours par semaine fais-tu des exercices ?',type:'single',opts:['1 jour','2 jours','3 jours','4 jours','5 jours','Tous les jours'],show:()=>false},
 {id:'2.10f',t:'Et pour chaque matière, combien de jours d’exercices par semaine ?',type:'subjexo',show:()=>false},
@@ -83,7 +83,7 @@ const Q=[
 {id:'6.3',off:1,t:'Quel est ton objectif perso du moment ?',type:'text',ph:'Une phrase (facultatif)',show:()=>zone('Perso')},
 {id:'7.1',s:1,t:'Quelle est ta situation professionnelle ?',type:'single',opts:['Aucune pour l’instant','Je cherche un stage','Stage en cours','Alternance','Job étudiant','Emploi','Indépendant'],show:()=>zone('Pro')},
 {id:'7.2',t:'Quel poste ou secteur vises-tu ?',type:'text',ph:'Un à trois intitulés',show:()=>zone('Pro')&&/cherche|Alternance|Emploi/.test(A['7.1']||'')},
-{id:'7.3',t:'Veux-tu suivre tes candidatures dans l’appli ?',type:'single',opts:['Oui','Non'],show:()=>zone('Pro')&&/cherche/.test(A['7.1']||'')},
+{id:'7.3',off:1,t:'Veux-tu suivre tes candidatures dans l’appli ?',type:'single',opts:['Oui','Non'],show:()=>zone('Pro')&&/cherche/.test(A['7.1']||'')},
 {id:'8.1',s:1,t:'Quel thème et quelle couleur d’accent ?',type:'theme'},
 {id:'8.2',t:'Veux-tu le fond animé ?',type:'single',opts:['Oui','Non','Seulement sur ordinateur'],def:'Oui',g:'look'},
 {id:'8.3',t:'Veux-tu le cerveau 3D du tableau de bord ?',type:'single',opts:['Oui','Non, juste des boutons'],def:'Oui',g:'look',hint:'Il peut ralentir un vieux téléphone.'},
@@ -356,19 +356,25 @@ function stopIntro(){try{introBrain&&introBrain.destroy&&introBrain.destroy()}ca
 function intro(){
   const dark=matchMedia('(prefers-color-scheme: dark)').matches;
   const host=$h('div',{class:'ibrain',role:'button',tabindex:'0','aria-label':'Appuie sur le cerveau pour commencer'});
-  const go=()=>{stopIntro();storageChoice()};
+  const go=()=>{stopIntro();ageChoice()};
   host.addEventListener('click',go);host.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go()}});
-  shell($h('h1',{class:'ihead'},'Bienvenue dans Neuronly'),host,
+  shell($h('h1',{class:'ihead'},'Bienvenue dans Neronal'),host,
     $h('p',{class:'mu ihint'},'Appuie sur le cerveau pour commencer'),
-    window.driveEnabled&&driveEnabled()?$h('div',{class:'igoogle'},$h('button',{class:'btn',type:'button',onclick:()=>{restoreDrive()}},'Se connecter avec Google'),$h('div',{class:'mu',id:'obrmsg',role:'status'},'Tu as déjà un espace sauvegardé sur Google Drive ? Reconnecte-toi pour le retrouver.')):null,
     $h('p',{class:'mu',style:'text-align:center'},$h('a',{href:'confidentialite.html',target:'_blank'},'Confidentialité')));
   root.classList.add('intro');
   const t0=Date.now(),w=setInterval(()=>{
     if(window.BrainViz&&window.THREE){clearInterval(w);if(!host.isConnected)return;
       Promise.resolve(BrainViz.mountBrain(host,{dataUrl:'lib/points.bin',theme:'dark',colors:{etudes:'#f5f5f7',perso:'#c7c7cc',pro:'#8e8e93',centre:'#636366',hypophyse:'#f5f5f7'},fit:true,autoRotate:true,highlightOnClick:false})).then(b=>{if(!host.isConnected){try{b.destroy()}catch(e){}return}introBrain=b}).catch(()=>{host.append($h('span',{class:'mu'},'Touche ici pour commencer'))})}
     else if(Date.now()-t0>6000){clearInterval(w);host.append($h('span',{class:'mu'},'Touche ici pour commencer'))}},60)}
+function ageChoice(){
+  const pick=v=>{A['1.2']=v;
+    if(v==='Moins de 15 ans'){P.storage='local';P.wantAI='non';save();welcome()}else{save();storageChoice()}};
+  shell($h('h1',{},'Quel âge as-tu ?'),
+   $h('p',{class:'lead mu'},'L’IA est réservée aux 18 ans et plus. Avant 15 ans, l’appli reste entièrement sur ton appareil : parles-en à un parent.'),
+   $h('div',{class:'opts',style:'flex-direction:column'},['Moins de 15 ans','15 à 17 ans','18 à 24 ans','25 ans et plus'].map(v=>chip(v,A['1.2']===v,()=>pick(v)))),
+   $h('div',{class:'nav'},$h('button',{class:'btn',onclick:intro},'‹ Retour')))}
 function storageChoice(){
-  const pick=v=>{P.storage=v;try{localStorage.setItem('espace_storage',v)}catch(e){}save();aiChoice()};
+  const pick=v=>{P.storage=v;try{localStorage.setItem('espace_storage',v)}catch(e){}if(minor()){P.wantAI='non';save();welcome()}else{save();aiChoice()}};
   const on=window.driveEnabled&&window.driveEnabled();
   shell($h('h1',{},'Où garder tes données ?'),
    $h('p',{class:'lead mu'},'Une sauvegarde te permet de tout retrouver, même après avoir vidé ton navigateur.'),
@@ -379,7 +385,7 @@ function storageChoice(){
      $h('p',{},'Sans sauvegarde, tout reste dans ce navigateur : si tu effaces l’historique ou les données du site, tout disparaît, et rien n’est partagé entre tes appareils.'),
      $h('p',{},'Avec Google Drive, la copie est rangée dans un dossier privé de ton Drive. Tu choisis à la fin du questionnaire de te connecter ou non. Proposé à partir de 15 ans.'),
      $h('p',{},'Tu peux changer d’avis plus tard dans « Mon compte ». ',$h('a',{href:'confidentialite.html',target:'_blank'},'Confidentialité')))),
-   $h('div',{class:'nav'},$h('button',{class:'btn',onclick:intro},'‹ Retour')))}
+   $h('div',{class:'nav'},$h('button',{class:'btn',onclick:ageChoice},'‹ Retour')))}
 function aiChoice(){
   const pick=v=>{P.wantAI=v;save();if(v==='oui')aiKeyEarly();else welcome()};
   shell($h('h1',{},'Une IA pour t’aider ?'),
@@ -405,7 +411,7 @@ function welcome(){
      $h('button',{class:'mode pri',onclick:()=>{P.mode='C';next(0)}},$h('b',{},'Version complète'),$h('span',{},'Rythme, routines, sommeil, apparence. Tout se passe.'))),
    $h('div',{class:'q',style:'margin-top:18px'},$h('b',{},'Tu as déjà un espace ? '),$h('span',{class:'mu'},'Restaure ta sauvegarde.'),
      $h('div',{class:'row',style:'margin-top:8px'},$h('label',{class:'btn'},'Restaurer un fichier',$h('input',{type:'file',accept:'.json,application/json',hidden:true,onchange:restoreFile})),
-       window.driveEnabled&&driveEnabled()?$h('button',{class:'btn',onclick:restoreDrive},'Restaurer depuis Google Drive'):null),$h('div',{class:'mu',id:'obrmsg'})),
+       window.driveEnabled&&driveEnabled()&&!under15()?$h('button',{class:'btn',onclick:restoreDrive},'Restaurer depuis Google Drive'):null),$h('div',{class:'mu',id:'obrmsg'})),
    $h('p',{class:'mu',style:'margin-top:14px'},'Tout reste modifiable dans Paramètres. ',$h('a',{href:'confidentialite.html',target:'_blank'},'Confidentialité')))}
 async function restoreFile(e){const f=e.target.files[0];if(!f)return;const m=document.getElementById('obrmsg');
   try{const o=JSON.parse(await f.text());const st=await window.restoreBackup(o);localStorage.setItem('espace_v1',JSON.stringify(st));location.reload()}
@@ -533,7 +539,7 @@ function driveStep(next){
      $h('li',{},'Sur un autre appareil ou après avoir vidé ton navigateur, tu te reconnectes et tu retrouves tout.'),
      $h('li',{},'L’appli ne lit aucun autre fichier de ton Drive, et nous ne recevons rien : il n’y a pas de serveur.'),
      $h('li',{},'Tu peux te déconnecter à tout moment dans Paramètres.'))),
-   on&&window.gcalSetOn?$h('div',{class:'q'},$h('label',{style:'display:flex;gap:10px;align-items:flex-start;cursor:pointer'},cal,$h('span',{},$h('b',{},'Synchroniser aussi Google Agenda'),$h('br'),$h('span',{class:'mu'},'Tes révisions dans un agenda « Neuronly », tes événements Google dans ton calendrier. Facultatif.')))):null,
+   on&&window.gcalSetOn?$h('div',{class:'q'},$h('label',{style:'display:flex;gap:10px;align-items:flex-start;cursor:pointer'},cal,$h('span',{},$h('b',{},'Synchroniser aussi Google Agenda'),$h('br'),$h('span',{class:'mu'},'Tes révisions dans un agenda « Neronal », tes événements Google dans ton calendrier. Facultatif.')))):null,
    on?null:$h('div',{class:'warn'},'Bientôt disponible. En attendant, sauvegarde par fichier dans Paramètres.'),
    msg,
    $h('div',{class:'nav'},$h('button',{class:'btn',onclick:()=>{o.remove();next()}},on?'Passer, plus tard':'Continuer'),on?$h('button',{class:'btn pri',onclick:go},'Se connecter avec Google'):null)))}

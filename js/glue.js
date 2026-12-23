@@ -169,7 +169,7 @@ function linkDlg(gid){
 
 
 /* ---------- Avis (sans serveur) : lien GitHub Discussions + rappel poli ---------- */
-const AVIS_URL='https://github.com/maiissa14/Neuronly/discussions/categories/livre-d-or',AVIS_K='espace_avis';
+const AVIS_URL='https://github.com/maiissa14/neronal/discussions/categories/livre-d-or',AVIS_K='espace_avis';
 const avis=()=>{try{return JSON.parse(localStorage.getItem(AVIS_K)||'{}')}catch(e){return{}}};
 function avisDue(){const a=avis(),p=getProfile()||{};if(!p.created||((p.A||{})['1.2']==='Moins de 15 ans'))return false;
   if(a.s==='done'||a.s==='never'||(a.n||0)>=2)return false;
@@ -329,7 +329,7 @@ VIEWS.acct=function(){const msg=window.__acctMsg||'';window.__acctMsg='';
   else if(!lk)h+='<p class="mut">Aucun compte Google n’est connecté. Te connecter garde une copie privée de ton espace dans ton Google Drive : tu le retrouves après avoir vidé ton navigateur ou sur un autre appareil. L’appli ne lit aucun autre fichier.</p><p class="mut" id="acst" role="status">'+esc(msg)+'</p><button class="btn pri" data-a="acctlink">Se connecter avec Google</button>';
   else{const em=window.driveEmail&&driveEmail();
     h+='<p style="margin:0 0 4px"><b>'+(em?esc(em):'Compte Google connecté')+'</b></p><p class="mut" id="acst" role="status">'+esc(msg||(rd?(window.__driveStatus||'Sauvegarde automatique active.'):'En pause : reconnecte-toi pour reprendre la sauvegarde.'))+'</p>'
-     +'<div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn pri" data-a="acctnow">'+(rd?'Sauvegarder maintenant':'Se reconnecter')+'</button><button class="btn" data-a="acctrestore">Restaurer depuis le Drive</button><button class="btn bad" data-a="acctout">Se déconnecter</button></div>';
+     +'<div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn pri" data-a="acctnow">'+(rd?'Sauvegarder maintenant':'Se reconnecter')+'</button><button class="btn" data-a="acctrestore">Restaurer depuis le Drive</button><button class="btn bad" data-a="acctout">Se déconnecter</button><button class="btn bad" data-a="acctwipe">Supprimer ma copie Drive</button></div>';
     if(!em&&rd&&window.driveWho)setTimeout(()=>driveWho().then(()=>{if(__getView()==='acct')render()}).catch(()=>{}),0)}
   return h+'</div>'};
 ACT.acname=function(){const d=dlg('<h2 style="margin-top:0">Ton nom</h2><input id="acn" value="'+esc(S.set.userName||'')+'" maxlength="40" style="width:100%;padding:10px" aria-label="Nom"><div class="row" style="margin-top:12px"><button class="btn pri" id="acnok">Enregistrer</button></div>');
@@ -353,6 +353,8 @@ ACT.acctrestore=async function(){say('Recherche de la sauvegarde…');
     if(await confirmDlg('Restaurer la sauvegarde du Drive ?','Sauvegarde du '+when+'. Elle remplace tes données actuelles sur cet appareil.','Restaurer')){driveRestoreApply(r)}else panel()}
   catch(e){say(e.message||'Échec')}};
 ACT.acctout=function(){driveUnlink();toast('Google Drive déconnecté (ta copie reste dans le Drive)');render();panel()};
+ACT.acctwipe=async function(){if(!await confirmDlg('Supprimer ta copie sur Google Drive ?','La sauvegarde et ses fichiers seront effacés de ton Drive. Tes données sur cet appareil restent.','Supprimer'))return;
+  try{if(!driveReady())await driveSignIn(true);await driveDeleteCopy();toast('Copie Drive supprimée');render();panel()}catch(e){say(e.message||'Échec')}};
 ACT.acctset=function(){__setView('set')};
 })();
 
@@ -581,7 +583,7 @@ window.__hues=function(o2){o2=o2||{};
 window.spaceColors=()=>{const o={},h=__hues();for(const s of spaces())o[s.id]=h[s.id]||s.color;return o};
 window.syncSpaces=function(){
   if(typeof S==='undefined'||!S||!S.set)return;
-  ZONES.length=3;NAVG.length=3;
+  ZONES.length=3;NAVG.length=4;/* Études, Perso, Routines, Pro */
   const HU=__hues();for(const s of spaces())if(HU[s.id])s.color=HU[s.id];
   for(const s of spaces()){
     if(!S.set.cats.some(c=>c[0]===s.name))S.set.cats.push([s.name,s.color]);else{const c=S.set.cats.find(c=>c[0]===s.name);if(c[1]!==s.color)c[1]=s.color}
@@ -712,13 +714,13 @@ const _at2=applyTheme;applyTheme=function(){_at2.apply(this,arguments);try{Brain
 const cfg=()=>Object.assign({al:[10,1440],days:90,hide:[]},(S.set&&S.set.ics)||{});
 const p2=n=>String(n).padStart(2,'0');
 const ymd=d=>d.replace(/-/g,'');
-const esc2=s=>String(s==null?'':s).replace(/\\/g,'\\\\').replace(/\n/g,'\\n').replace(/,/g,'\\,').replace(/;/g,'\;');
+const esc2=s=>String(s==null?'':s).replace(/\\/g,'\\\\').replace(/\n/g,'\\n').replace(/,/g,'\\,').replace(/;/g,'\\;');
 const fold=l=>{let o='';while(l.length>74){o+=l.slice(0,74)+'\r\n ';l=l.slice(74)}return o+l};
 const fmt=(m)=>p2(Math.floor(m/60)%24)+p2(m%60)+'00';
 const addDays=(d,n)=>{const x=new Date(d+'T12:00:00');x.setDate(x.getDate()+n);return x.getFullYear()+'-'+p2(x.getMonth()+1)+'-'+p2(x.getDate())};
 const KIND={ch:'Chapitre',ses:'Séance',ev:'Événement',task:'Tâche',dl:'Échéance',fc:'Flashcards',rt:'Routine'};
 window.__icsBuild=function(){
-  const c=cfg(),out=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Neuronly//Export//FR','CALSCALE:GREGORIAN','METHOD:PUBLISH','X-WR-CALNAME:Neuronly'];
+  const c=cfg(),out=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Neronal//Export//FR','CALSCALE:GREGORIAN','METHOD:PUBLISH','X-WR-CALNAME:Neuronly'];
   const t0=TODAY(),now=new Date(),stamp=now.getUTCFullYear()+p2(now.getUTCMonth()+1)+p2(now.getUTCDate())+'T'+p2(now.getUTCHours())+p2(now.getUTCMinutes())+p2(now.getUTCSeconds())+'Z';
   let n=0;
   for(let i=0;i<c.days;i++){const d=addDays(t0,i);let L=[];try{L=dayItems(d)||[]}catch(e){}
@@ -733,7 +735,7 @@ window.__icsBuild=function(){
      const dd=st>=1440?addDays(d,1):d,mm=st%1440;out.push('BEGIN:VEVENT','UID:sleep-'+d+'@planner','DTSTAMP:'+stamp,'SUMMARY:'+esc2('Coucher'),'DTSTART:'+ymd(dd)+'T'+fmt(mm),'DTEND:'+ymd(dd)+'T'+fmt(Math.min(mm+15,1439)),'BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:'+esc2('Bientôt l’heure de te coucher'),'TRIGGER:-PT30M','END:VALARM','END:VEVENT');n++}}}catch(e){}
   out.push('END:VCALENDAR');window.__icsCount=n;return out.map(fold).join('\r\n')+'\r\n'};
 ACT.icsexp=function(){const txt=__icsBuild(),n=window.__icsCount;if(!n){toast('Rien à exporter sur la période choisie');return}
-  const b=new Blob([txt],{type:'text/calendar;charset=utf-8'}),u=URL.createObjectURL(b),a=document.createElement('a');a.href=u;a.download='neuronly.ics';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);toast(n+' éléments exportés')};
+  const b=new Blob([txt],{type:'text/calendar;charset=utf-8'}),u=URL.createObjectURL(b),a=document.createElement('a');a.href=u;a.download='neronal.ics';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);toast(n+' éléments exportés')};
 document.addEventListener('change',e=>{const el=e.target;if(!el.dataset)return;
   if(el.dataset.c==='icsal'){const c=cfg(),m=+el.dataset.m;mut(()=>{const a=new Set(c.al);el.checked?a.add(m):a.delete(m);S.set.ics=Object.assign({},c,{al:[...a].sort((x,y)=>x-y)})},'Rappels du calendrier')}
   else if(el.dataset.c==='icsdays'){const c=cfg();mut(()=>{S.set.ics=Object.assign({},c,{days:+el.value})},'Période du calendrier')}
@@ -893,8 +895,8 @@ const ctE=()=>{const c=window.APP_CONTACT||{};return String(c.email||((c.u&&c.h)
 ACT.ctmail=function(){const e=ctE();if(e)location.href='mailto:'+e};
 ACT.ctcopy=function(){const e=ctE();if(!e)return;const ok=()=>toast('Adresse copiée');try{navigator.clipboard.writeText(e).then(ok,()=>toast(e))}catch(x){toast(e)}};
 ACT.ctavis=function(){document.querySelectorAll('dialog[open]').forEach(d=>d.close());view='avis';modal=null;render()};
-ACT.ftlicence=function(){dlg('<h2 style="margin-top:0">Licence</h2><p>© '+yr+' Maïssa Oufkir (maiissa14). Tous droits réservés.</p><p>Tu peux utiliser l’application en ligne et lire le code. Sans autorisation écrite de l’auteur, tu ne peux pas copier, modifier, republier, redistribuer ni vendre tout ou partie du projet.</p><p>Les bibliothèques tierces (three.js, FreeSurfer et nilearn pour le cerveau, etc.) gardent leurs propres licences libres, listées dans <a href="https://github.com/maiissa14/Neuronly/blob/main/LICENSES.md" target="_blank" rel="noopener">LICENSES.md</a>.</p><p><a href="https://github.com/maiissa14/Neuronly/blob/main/LICENSE" target="_blank" rel="noopener">Lire la licence complète</a></p>')};
-ACT.ftabout=function(){dlg('<h2 style="margin-top:0">À propos et crédits</h2><p>Neuronly est une application gratuite de planning et de révisions, créée par <b>Maïssa Oufkir</b>, étudiante (<a href="https://github.com/maiissa14" target="_blank" rel="noopener">maiissa14</a> sur GitHub). Tes données restent dans ton navigateur ; la sauvegarde Google Drive est facultative.</p><p class="mut sm">Crédits : three.js (MIT) ; cortex fsaverage5 de FreeSurfer (Fischl et al., 1999) via nilearn (BSD-3) ; modèle de cerveau ICBM152 (Fonov et al.). Détails dans la page Paramètres, carte « À propos ».</p>')};
+ACT.ftlicence=function(){dlg('<h2 style="margin-top:0">Licence</h2><p>© '+yr+' Maïssa Oufkir (maiissa14). Tous droits réservés.</p><p>Tu peux utiliser l’application en ligne et lire le code. Sans autorisation écrite de l’auteur, tu ne peux pas copier, modifier, republier, redistribuer ni vendre tout ou partie du projet.</p><p>Les bibliothèques tierces (three.js, FreeSurfer et nilearn pour le cerveau, etc.) gardent leurs propres licences libres, listées dans <a href="https://github.com/maiissa14/neronal/blob/main/LICENSES.md" target="_blank" rel="noopener">LICENSES.md</a>.</p><p><a href="https://github.com/maiissa14/neronal/blob/main/LICENSE" target="_blank" rel="noopener">Lire la licence complète</a></p>')};
+ACT.ftabout=function(){dlg('<h2 style="margin-top:0">À propos et crédits</h2><p>Neronal est une application gratuite de planning et de révisions, créée par <b>Maïssa Oufkir</b>, étudiante (<a href="https://github.com/maiissa14" target="_blank" rel="noopener">maiissa14</a> sur GitHub). Tes données restent dans ton navigateur ; la sauvegarde Google Drive est facultative.</p><p class="mut sm">Crédits : three.js (MIT) ; cortex fsaverage5 de FreeSurfer (Fischl et al., 1999) via nilearn (BSD-3) ; modèle de cerveau ICBM152 (Fonov et al.). Détails dans la page Paramètres, carte « À propos ».</p>')};
 })();
 
 /* ---------- bulle « IA » toujours présente ---------- */
@@ -1796,7 +1798,7 @@ window.dlRow=function(d,o){o=o||{};const t=TODAY(),past=!!(d.date&&d.date<t);
   <span class="grow"><b class="dlt">${esc(d.t)}</b>${o.goal&&d.goal?` <span class="tag">${esc((S.goals.find(g=>g.id===d.goal)||{}).name||'')}</span>`:''}<div class="tag"><input type="date" class="dldate" data-dlid="${d.id}" value="${d.date||''}" aria-label="Date de l’échéance">${d.time?' · '+d.time+(d.end?'–'+d.end:''):''}${!d.date?' date inconnue, à vérifier':''}${o.notes&&d.notes?'<br>'+esc(d.notes):''}</div></span>${relPill(d.rel)}${right}${o.edit!==false?`<button class="btn sm" data-a="editdl" data-id="${d.id}">Modifier</button>`:''}</div>`};
 ACT.dltog=el=>{const d=S.deadlines.find(x=>x.id===el.dataset.id);if(!d)return;const v=!d.done;mut(()=>{d.done=v},(v?'Échéance terminée : ':'Échéance rouverte : ')+d.t);toast(v?'Échéance cochée':'Échéance décochée',true)};
 document.addEventListener('change',e=>{const i=e.target.closest&&e.target.closest('.dldate');if(!i)return;const d=S.deadlines.find(x=>x.id===i.dataset.dlid);if(!d||d.date===i.value)return;
-  const v=i.value;mut(()=>{d.date=v},'Date changée : '+d.t);toast(v?'Nouvelle date : '+fmtY(v):'Date retirée',true)},true);
+  const v=i.value;mut(()=>{if(v&&d.date&&d.date===S.set.endDate)S.set.endDate=v;d.date=v},'Date changée : '+d.t);toast(v?'Nouvelle date : '+fmtY(v):'Date retirée',true)},true);
 })();
 
 /* ---------- flashcards : seule la carte se retourne (le reste de l'écran ne bouge pas) ---------- */

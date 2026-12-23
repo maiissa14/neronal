@@ -76,6 +76,8 @@ window.driveEmail=()=>meta().email||'';
 window.driveWho=async function(){const r=await(await api('drive/v3/about?fields=user(displayName,emailAddress)')).json();const m=meta();m.email=(r.user||{}).emailAddress||'';m.gname=(r.user||{}).displayName||'';setMeta(m);return m};
 window.driveUnlink=function(){const t=token;token=null;meta().linked=false;localStorage.removeItem(K);try{t&&window.google&&google.accounts.oauth2.revoke(t,()=>{})}catch(e){}};
 window.driveMeta=meta;
+/* efface la copie gardée dans le dossier privé du Drive, puis déconnecte */
+window.driveDeleteCopy=async function(){clearTimeout(timer);for(const f of await list())await api('drive/v3/files/'+f.id,{method:'DELETE'});driveUnlink()};
 /* jeton obtenu par la connexion Google Agenda : repris s'il couvre aussi la sauvegarde Drive (une seule fenêtre Google) */
 window.driveAdopt=function(r){try{if(r&&r.access_token&&meta().linked&&google.accounts.oauth2.hasGrantedAllScopes(r,SCOPE)){keep(r);setTimeout(flush,100)}}catch(e){}};
 /* première connexion sur cet appareil : proposer de restaurer si une sauvegarde existe déjà */
