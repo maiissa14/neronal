@@ -17,7 +17,9 @@ VIEWS.dash=function(){
    rest.forEach(c=>{const h=c.querySelector('h2');if(h&&c.classList.contains('c7')&&!h.querySelector('.dplus'))h.insertAdjacentHTML('beforeend',pl('','','Ajouter le '+nm));
     c.querySelectorAll('details.acc').forEach(d=>{const s=d.querySelector('summary'),m=KS[d.dataset.acc];if(s&&m&&!s.querySelector('.dplus'))s.insertAdjacentHTML('beforeend',pl(m[0],m[1],m[2]+nm))})})}
   if(rest.length){const box=document.createElement('div');box.className='dsuite';box.innerHTML='<div class="card dhello"><h1>Bonjour'+(S.set.userName?' '+esc(S.set.userName):'')+'</h1><p class="mut">'+fmtY(TODAY())+'</p>'+(window.dayQueue&&dayQueue().length?'<button class="btn pri" data-a="startday">Commencer ma journée</button>':'')+'</div>';rest.forEach(c=>box.append(c));pages.push(['Ma journée',box])}
-  pages.push(['Cerveau',hero]);
+  /* le cerveau d'abord, la journée ensuite */
+  if(window.dayQueue&&dayQueue().length){const z=hero.querySelector('.zbtn');if(z)z.insertAdjacentHTML('afterbegin','<button class="btn pri" data-a="startday">Commencer ma journée</button>')}
+  pages.unshift(['Cerveau',hero]);
   if(page>=pages.length)page=0;
   const pg=document.createElement('div');pg.className='dpager';pg.id='dpager';pg.setAttribute('role','region');pg.setAttribute('aria-roledescription','carrousel');pg.setAttribute('aria-label','Tableau de bord');
   const tr=document.createElement('div');tr.className='dtrack';tr.style.transform='translateX(-'+page*100+'%)';
@@ -46,7 +48,7 @@ document.addEventListener('click',e=>{if(window.__dMoved&&e.target.closest&&e.ta
 document.addEventListener('keydown',e=>{const p=document.getElementById('dpager');if(!p||!p.contains(document.activeElement)||document.activeElement.matches('input,textarea,select'))return;
   if(e.key==='ArrowRight'){go(page+1);e.preventDefault()}else if(e.key==='ArrowLeft'){go(page-1);e.preventDefault()}});
 const st=document.createElement('style');st.textContent=`
-.dpager{height:auto!important}.dtrack{height:auto!important;align-items:flex-start}.dpage{height:auto!important;overflow:visible!important}.dpage[aria-hidden=true]{height:0!important;overflow:hidden!important}.dpage>.hero.hb{height:clamp(420px,calc(100svh - 100px),760px)!important}
+.dpager{height:auto!important}.dtrack{height:auto!important;align-items:flex-start}.dpage{height:auto!important;overflow:visible!important}.dpage[aria-hidden=true]{height:0!important;overflow:hidden!important}.dpager .dpage>.hero.hb{height:clamp(440px,calc(100vh - 150px),760px)!important;height:clamp(440px,calc(100svh - 150px),760px)!important}
 .dhello h1{margin:0;font-size:34px}.dhello p{margin:4px 0 14px}.dhello{padding-right:130px!important}
 .dalert details summary{cursor:pointer;min-height:32px;line-height:32px}
 .dpager{position:relative;overflow:hidden;border-radius:22px;border:1px solid color-mix(in srgb,var(--fg) 8%,transparent);background:color-mix(in srgb,var(--bg2) 55%,transparent);-webkit-backdrop-filter:blur(28px) saturate(1.5);backdrop-filter:blur(28px) saturate(1.5);box-shadow:inset 0 1px 0 rgba(255,255,255,.08);height:clamp(420px,calc(100vh - 72px),760px);height:clamp(420px,calc(100svh - 72px - env(safe-area-inset-bottom,0px)),760px);margin-bottom:0}
