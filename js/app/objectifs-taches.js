@@ -52,7 +52,7 @@ function vTasks(){
    return`<div class="li ${dn?'done':''}">${chk(dn,'tgtask',x.id+'|'+(rec?t:''))}<span class="dot" style="background:${catCol(x.cat)}"></span><span class="tt"><button class="btn ghost" style="padding:0;text-align:left" data-a="edittask" data-id="${x.id}">${esc(x.t)}</button> ${x.mand?'<span class="pill">obligatoire</span>':''}<div class="tag ${late?'late':''}">${x.date?fmt(x.date)+(x.time?' '+x.time:''):'sans date'}${rec?' · récurrente':''}${x.est?' · '+dur(x.est):''}${x.due?' · limite '+fmt(x.due):''}${sub.length?' · '+sd+'/'+sub.length+' sous-tâches':''}${x.rep?' · reportée '+x.rep+'×':''}</div></span><span class="pill">${S.set.prios[x.prio]||''}</span><button class="btn sm" data-a="slots" data-id="${x.id}">Reporter</button></div>`}).join('')||'<div class="mut">Aucune tâche.</div>'}</div>`}
 function taskModal(x){
   const n=!x.id;x=Object.assign({t:'',desc:'',cat:'Études',prio:1,date:'',time:'',est:30,due:'',status:'todo',goal:'',mand:false,rec:null,rem:null,subs:[],notes:'',cid:''},x);
-  const r=x.rec||{};const rem=(x.rem||S.set.rem)[0]||{o:0,t:'09:00'};
+  const r=x.rec||{};const rem=(x.rem||S.set.rem)[0]||{o:0,t:''};
   return`<h2>${n?'Nouvelle tâche':'Modifier la tâche'}</h2><div class="grid g2">
   ${fld('Titre',inp('t',x.t))}${fld('Catégorie',sel('cat',S.set.cats.map(c=>c[0]),x.cat))}
   ${fld('Priorité',sel('prio',S.set.prios.map((p,i)=>[i,p]),x.prio))}${fld('Objectif lié',sel('goal',[['','Aucun']].concat(S.goals.map(g=>[g.id,g.name])),x.goal))}
@@ -60,7 +60,7 @@ function taskModal(x){
   ${fld('Durée estimée (min)',inp('est',x.est,'number','min="0" step="5"'))}${fld('Échéance limite',inp('due',x.due,'date'))}
   ${fld('Répétition',sel('rf',[['','Aucune'],['daily','Chaque jour'],['weekly','Chaque semaine'],['monthly','Chaque mois']],r.f||''))}${fld('Rythme',sel('rev',[[1,'Chaque semaine'],[2,'Une semaine sur deux'],[3,'Une semaine sur trois'],[4,'Une semaine sur quatre']],String(r.every||1)))}${fld('Si une semaine sur deux (ou plus) : commence la semaine du',inp('rwf',(r.from||mondayOf(x.date||TODAY())),'date'))}
   ${fld('Jours (semaine)',`<div class="row">${[1,2,3,4,5,6,0].map(d=>`<label class="sw"><input type="checkbox" name="rd${d}" ${(r.days||[]).includes(d)?'checked':''}>${DOW[d].replace('.','')}</label>`).join('')}</div>`)}${fld('Fin de répétition',inp('rend',r.end||'','date'))}
-  ${fld('Rappel : jours avant',inp('remo',rem.o,'number','min="0"'))}${fld('Rappel : heure',inp('remt',rem.t,'time'))}</div>
+  ${fld('Rappel : jours avant',inp('remo',rem.o,'number','min="0"'))}${fld('Rappel : heure (vide = aucun)',inp('remt',rem.t,'time'))}</div>
   <label class="sw" style="margin:8px 0"><input type="checkbox" name="mand" ${x.mand?'checked':''}> Tâche obligatoire</label>
   ${fld('Description',`<textarea name="desc">${esc(x.desc)}</textarea>`)}${fld('Sous-tâches (une par ligne, ajoute « [x] » devant celles déjà faites)',`<textarea name="subs">${esc((x.subs||[]).map(s=>(s.d?'[x] ':'')+s.t).join('\n'))}</textarea>`)}
   ${x.cid?`<div class="tag">Liée au chapitre ${chCode(x.cid)} ${esc(chTitle(x.cid))}</div>`:''}

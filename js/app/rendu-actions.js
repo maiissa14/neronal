@@ -3,13 +3,15 @@
 function vJ(){const t=TODAY(),g={};for(const x of allJ())(g[mondayOf(x.due)]??=[]).push(x);
  const w=Object.keys(g).sort().map(m=>{const l=g[m],open=accOpen.has('w'+m)||m===mondayOf(t);return `<details class="acc card" data-acc="w${m}" ${open?'open':''}><summary>Semaine du ${fmt(m)} · ${l.filter(x=>x.done).length}/${l.length}</summary>${l.map(jRow).join('')}</details>`}).join('');
  return `<h1>Mes révisions</h1><p class="mut">Révision espacée : chaque cours coché revient selon ta méthode (${esc((S.set.methods.find(m=>m.id===S.set.method)||S.set.methods[0]).name)}). 📘 cours · ✏️ exercices</p>${w||'<p>Coche un cours ou un exercice : ses révisions (J+1, J+3, J+7…) apparaîtront ici.</p>'}`}
-function exJ(){const g={},out=[];
+function exJ(){return once('exj',exJ0).map(x=>({...x}))}
+function exJ0(){const g={},out=[];
  for(const id of allIds())for(const r of resList(id)){const v=S.res[r.rid];if(v&&v.d&&exDone(r))(g[v.d+'|'+id+'|'+r.g]??=[]).push(r.l)}
  for(const k in g){const[d0,id,man]=k.split('|');let base=d0,prev=0;
   for(const j of [1,3,5,7,10,14,30,60,90]){const key='x|'+k+'|'+j,done=S.revdone[key]||'',due=addD(base,j-prev);out.push({id,d:j,key,due,done,txt:'Exercices '+chCode(id)+' '+chTitle(id)+', '+man+' : '+g[k].join(', ')});base=done||due;prev=j}}
  return out}
 const EXS=[];
-const exAll=s=>allIds().filter(id=>{const c=CHS[id];return s==='physique'||s==='chimie'?c.s==='pc'&&(c.th==='Chimie')===(s==='chimie'):c.s===s}).flatMap(id=>resList(id).map(r=>({...r,id}))).concat((S.xfree||[]).filter(x=>x.s===s).map(x=>({rid:x.rid,g:'Exercices',t:'exos',l:x.l,id:'',x:1})));
+const exAll=s=>once('ex'+s,()=>exAll0(s)).slice();
+const exAll0=s=>allIds().filter(id=>{const c=CHS[id];return s==='physique'||s==='chimie'?c.s==='pc'&&(c.th==='Chimie')===(s==='chimie'):c.s===s}).flatMap(id=>resList(id).map(r=>({...r,id}))).concat((S.xfree||[]).filter(x=>x.s===s).map(x=>({rid:x.rid,g:'Exercices',t:'exos',l:x.l,id:'',x:1})));
 const exT=r=>r.id?chTitle(r.id):'Hors chapitre';
 const exDone=r=>['done','corrected'].includes(rS(r.rid));
 function exoCard(){const t=TODAY(),days=Math.max(1,Math.round((new Date(S.set.endDate||addD(TODAY(),150))-new Date(t))/864e5)+1);
@@ -58,13 +60,13 @@ function applyTheme(){const r=document.documentElement;if(S.set.theme==='auto')r
   if(!S.set.acv2){if(!S.set.accent||S.set.accent.toLowerCase()==='#d9822b')S.set.accent='#8e8e93';S.set.acv2=1}
   const ac=/^#[0-9a-f]{6}$/i.test(S.set.accent||'')?S.set.accent:'#8e8e93';r.style.setProperty('--ac',ac);
   const[R,G,B]=[1,3,5].map(i=>parseInt(ac.slice(i,i+2),16)/255).map(c=>c<=.03928?c/12.92:Math.pow((c+.055)/1.055,2.4));
-  r.style.setProperty('--onac',(.2126*R+.7152*G+.0722*B)>.35?'#000':'#fff')}
+  r.style.setProperty('--onac',(.2126*R+.7152*G+.0722*B)>.18?'#000':'#fff')}
 function render(){
   const root=$('#root');if(!root||!S)return;syncSubjects();if(view==='conv'){view='anki';accOpen.add('conv')}
   const mn=$('.main');const sc=mn?mn.scrollTop:0;
   const mods=MODS.slice();
   const html=`<div class="app"><nav class="side"><div class="brandrow"><div class="brand"><b>Neronal</b><small>Mon espace</small></div><button type="button" class="acct" data-a="acct" aria-label="Mon compte" title="Mon compte"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8.5" r="3.6"/><path d="M4.8 20c.9-3.6 3.7-5.6 7.2-5.6s6.3 2 7.2 5.6"/></svg></button></div>${navHTML()}<div class="sp"></div><div class="tiny" id="stat" style="padding:4px 8px">${esc(dbStatus)}</div><button class="nav" data-a="undo" title="Annuler">${ic('undo')}<span>Annuler</span></button></nav>
-  <main class="main">${MIRROR&&view==='dash'?`<div class="banner">Une copie en ligne du ${new Date(MIRROR.ts).toLocaleString('fr-FR')} existe. <button class="btn sm" data-a="mirrorrestore">La restaurer</button> <button class="btn sm" data-a="mirrorno">Ignorer</button></div>`:''}${(()=>{if(!VIEWS[view]){window.__badView=view;view='dash';try{toast('Page inconnue, retour au tableau de bord')}catch(e){}}return VIEWS[view]()})()}</main></div>
+  <main class="main">${MIRROR&&view==='dash'?`<div class="banner">Une copie en ligne du ${new Date(MIRROR.ts).toLocaleString('fr-FR')} existe. <button class="btn sm" data-a="mirrorrestore">La restaurer</button> <button class="btn sm" data-a="mirrorno">Ignorer</button></div>`:''}${(()=>{if(!VIEWS[view]){window.__badView=view;view='dash';try{toast('Page inconnue, retour au tableau de bord')}catch(e){}}RC=new Map();try{return VIEWS[view]()}finally{RC=null}})()}</main></div>
   ${aiVisible()?`<button class="fab" data-a="openai" aria-label="Assistant">${ic('cloud')}</button>`:''}${modal?modalHTML():''}`;
   root.innerHTML=html;
   const m2=$('.main');if(m2)m2.scrollTop=sc;
@@ -73,7 +75,7 @@ function render(){
 }
 function openModal(t,x){modal=Object.assign({t},x||{});render();const m=$('#modal');if(m)m.scrollTop=0}
 function closeModal(){modal=null;render()}
-const mv=(n)=>{const e=$('#modal [name="'+n+'"]');return e?(e.type==='checkbox'?e.checked:e.value):''};
+const mv=(n)=>{const e=$('#modal [name="'+n+'"]');return e?(e.type==='checkbox'?e.checked:e.classList.contains('ttin')&&window.normTime?normTime(e.value)||'':e.value):''};
 function newTask(o){return Object.assign({id:uid(),t:'',desc:'',cat:'Études',prio:1,date:'',time:'',est:30,due:'',status:'todo',goal:'',mand:false,rec:null,rem:null,subs:[],notes:'',rd:{},rep:0},o)}
 function toggleStage(id,k){
   const x=cst(id);x.st=x.st||{};x.st[k]=x.st[k]?0:1;
@@ -135,7 +137,7 @@ const ACT={
   const rf=mv('rf');const rec=rf?{f:rf,every:+mv('rev')||1,from:(+mv('rev')||1)>1&&mv('rwf')?mondayOf(mv('rwf')):'',days:[0,1,2,3,4,5,6].filter(d=>mv('rd'+d)),end:mv('rend')}:null;
   const t=mv('t').trim();if(!t){toast('Donne un titre à la tâche');return}
   mut(()=>{let x=S.tasks.find(q=>q.id===el.dataset.id);if(!x){x=newTask();S.tasks.push(x)}
-   Object.assign(x,{t,desc:mv('desc'),cat:mv('cat'),prio:+mv('prio'),date:mv('date'),time:mv('time'),est:+mv('est')||0,due:mv('due'),goal:mv('goal'),mand:mv('mand'),rec,subs,rem:[{o:+mv('remo')||0,t:mv('remt')||'09:00'}]});
+   Object.assign(x,{t,desc:mv('desc'),cat:mv('cat'),prio:+mv('prio'),date:mv('date'),time:mv('time'),est:+mv('est')||0,due:mv('due'),goal:mv('goal'),mand:mv('mand'),rec,subs,rem:mv('remt')?[{o:+mv('remo')||0,t:mv('remt')}]:[]});
    if(rec&&!x.date)x.date=TODAY()},'Tâche '+t);closeModal()},
  deltask(el){mut(()=>{S.tasks=S.tasks.filter(q=>q.id!==el.dataset.id)},'Tâche supprimée');closeModal();toast('Tâche supprimée','undo')},
  slots(el){openModal('slots',{id:el.dataset.id})},
@@ -265,7 +267,7 @@ const CHG={
  accc(el){mut(()=>{S.set.accent=el.value;applyTheme()},'Accent modifié')},
  color(el){mut(()=>{S.set.colors[el.dataset.k]=el.value;applyTheme()})},
  catcol(el){mut(()=>{S.set.cats[+el.dataset.i][1]=el.value})},catname(el){mut(()=>{S.set.cats[+el.dataset.i][0]=el.value})},
- prio(el){mut(()=>{S.set.prios[+el.dataset.i]=el.value})},remo(el){mut(()=>{S.set.rem[0].o=+el.value})},remt(el){mut(()=>{S.set.rem[0].t=el.value})},
+ prio(el){mut(()=>{S.set.prios[+el.dataset.i]=el.value})},remo(el){mut(()=>{S.set.rem=[{o:+el.value||0,t:(S.set.rem[0]||{}).t||'09:00'}]})},remt(el){const t=window.normTime?normTime(el.value):el.value;mut(()=>{S.set.rem=t?[{o:(S.set.rem[0]||{}).o||0,t}]:[]})},
  mname(el){mut(()=>{S.set.methods[+el.dataset.i].name=el.value})},
  mdays(el){mut(()=>{S.set.methods[+el.dataset.i].days=el.value.split(',').map(x=>+x.trim()).filter(x=>x>0)})}
 };
