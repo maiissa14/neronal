@@ -430,13 +430,17 @@ function go(d){const SL=slides(),i=slideIndex(SL);
   if(d>0){const j=Number.isInteger(i)?i+1:Math.ceil(i);if(j>=SL.length){step='recap';save();return recap()}step=SL[j].key}
   else{const j=Number.isInteger(i)?i-1:Math.floor(i);if(j<0)return EDIT?editMenu():welcome();step=SL[j].key}
   save();page(d)}
-function canLeave(sl){if(sl.qs.some(q=>q.id==='1.2')&&!A['1.2'])return'Choisis ta tranche d’âge pour continuer : elle décide si l’IA est proposée.';return''}
+function canLeave(sl){if(sl.qs.some(q=>q.id==='1.2')&&!A['1.2'])return AGE_MSG;return''}
 const TOUCH=matchMedia('(pointer:coarse)').matches;
+const AGE_MSG='Choisis ta tranche d’âge pour continuer : elle décide si l’IA est proposée.';
+const ageSlide=SL=>SL.findIndex(s=>s.qs.some(q=>q.id==='1.2'));
 function page(dir){
   const SL=slides();let i=slideIndex(SL);
   if(!Number.isInteger(i)){i=Math.ceil(i);if(i>=SL.length)return recap();step=SL[i].key}
+  /* aucun chemin (Passer, sections, brouillon repris) ne va plus loin sans âge */
+  const ai=ageSlide(SL),needAge=!A['1.2']&&ai>=0&&i>ai;if(needAge){i=ai;step=SL[i].key;save()}
   const sl=SL[i],th=sl.th,S=steps(),solo=sl.qs.length===1;
-  const err=$h('div',{class:'warn',role:'alert',hidden:true});
+  const err=$h('div',{class:'warn',role:'alert',hidden:!needAge},needAge?AGE_MSG:'');
   const fwd=how=>{const m=canLeave(sl);if(m){err.textContent=m;err.hidden=false;if(how==='swipe')snap();return}go(1)};
   /* barre de progression : un segment par thème */
   const prog=()=>{const SL2=slides(),cur=SL2.findIndex(s=>s.key===sl.key),S2=steps();
@@ -483,6 +487,7 @@ document.addEventListener('keydown',e=>{if(!root||!root.isConnected||!NAV.next)r
   if(t&&t.closest&&t.closest('input,textarea,select,[contenteditable]'))return;if(e.altKey||e.ctrlKey||e.metaKey)return;
   if(e.key==='ArrowRight'){e.preventDefault();NAV.next('key')}else if(e.key==='ArrowLeft'){e.preventDefault();NAV.prev('key')}});
 function recap(){
+  if(!A['1.2']){const SL=slides(),ai=ageSlide(SL);if(ai>=0){step=SL[ai].key;save();return page(1)}}
   finalizeSubjects();
   const nCh=P.subjects.reduce((a,s)=>a+(s.chapters||[]).length,0);
   const li=(a,b)=>b?$h('li',{},$h('b',{},a+' : '),b):null;
@@ -503,8 +508,8 @@ function editMenu(){const S_=steps();
 function applyEdit(){const old=window.getProfile()||{};const np=Object.assign({},old,P,{A});np.concours=A['1.7']==='Oui';
   sessionStorage.removeItem('ob_draft');root.remove();window.__applyProfileEdit&&window.__applyProfileEdit(old,np)}
 function create(){
+  if(!A['1.2'])return recap();
   P.A=A;P.created=Date.now();P.concours=A['1.7']==='Oui';
-  if(!A['1.2'])A['1.2']='18 à 24 ans';
   window.setProfile(P);
   try{localStorage.removeItem('espace_v1')}catch(e){}
   sessionStorage.removeItem('ob_draft');
