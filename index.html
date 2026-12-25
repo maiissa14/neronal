@@ -237,12 +237,22 @@ h1,h2{letter-spacing:-.022em;font-weight:700}
 <script src="js/app/fenetres.js?v=20261225200000"></script>
 <script src="js/app/rendu-actions.js?v=20261225200000"></script>
 <script>
-document.addEventListener('click',async e=>{const a=e.target.closest('a[href^="/_blob/"]');if(!a)return;e.preventDefault();const d=dlg('<div class="v">Ouverture…</div>'),v=d.querySelector('.v');
- try{const b=await(await fetch(a.getAttribute('href'))).blob();if(b.type.startsWith('image/')){v.innerHTML='';const i=new Image();i.src=URL.createObjectURL(b);i.style.width='100%';v.append(i);return}
-  if(b.type!=='application/pdf'){v.style.whiteSpace='pre-wrap';v.textContent=await b.text();return}
-  if(!e.__simple&&window.LECTEUR&&LECTEUR.ok()){d.close();d.remove();LECTEUR.open(a.getAttribute('href').slice(7),(a.querySelector('b')||a).textContent.replace(/^\W+/,'').trim());return}
-  const doc=await (await needPdf()).getDocument({data:await b.arrayBuffer()}).promise;v.innerHTML='';for(let n=1;n<=Math.min(doc.numPages,30);n++){const p=await doc.getPage(n),vp=p.getViewport({scale:1.5}),c=document.createElement('canvas');c.width=vp.width;c.height=vp.height;c.style.width='100%';v.append(c);await p.render({canvasContext:c.getContext('2d'),viewport:vp}).promise}}
- catch(x){v.textContent='Ouverture impossible : '+x.message}});
+document.addEventListener('click',async e=>{
+ const a=e.target.closest('a[href^="/_blob/"]');if(!a)return;
+ const href=a.getAttribute('href'),name=(a.querySelector('b')||a).textContent.trim();
+ if(/\\.pdf(?:$|[?#])/i.test(name)){
+  e.preventDefault();
+  const tab=window.open('about:blank','_blank');
+  if(!tab){toast('Autorise les fenêtres contextuelles pour ouvrir le PDF.');return}
+  try{const b=await(await fetch(href)).blob(),u=URL.createObjectURL(new Blob([b],{type:'application/pdf'}));tab.location.replace(u)}
+  catch(x){tab.close();toast('Ouverture du PDF impossible : '+x.message)}
+  return
+ }
+ e.preventDefault();const d=dlg('<div class="v">Ouverture…</div>'),v=d.querySelector('.v');
+ try{const b=await(await fetch(href)).blob();if(b.type.startsWith('image/')){v.innerHTML='';const i=new Image();i.src=URL.createObjectURL(b);i.style.width='100%';v.append(i);return}
+  v.style.whiteSpace='pre-wrap';v.textContent=await b.text()}
+ catch(x){v.textContent='Ouverture impossible : '+x.message}
+});
 </script>
 <style>.flip{min-height:260px;max-height:50vh;overflow:auto;border-radius:18px;border:1px solid var(--line);background:var(--bg2);padding:20px;cursor:pointer;transition:transform .35s;overflow-wrap:anywhere}.flip.back{background:var(--bg3);animation:fl .35s}.flip mjx-container{max-width:100%;overflow-x:auto}@keyframes fl{from{transform:rotateY(90deg)}}</style>
 <script>window.MathJax={tex:{inlineMath:[['$','$'],['\\(','\\)']],displayMath:[['$$','$$'],['\\[','\\]']]},startup:{typeset:false}};</script>
@@ -501,6 +511,6 @@ fxApply();let n=0;const w=setInterval(()=>{n++;try{if(typeof S!=='undefined'&&S)
 <script src="js/modules/reponses-ia.js?v=20261225200000"></script>
 <script src="js/modules/echeances-ecran.js?v=20261225200000"></script>
 <script src="js/edt.js?v=20261225200000"></script><script src="js/modeles.js?v=20261225200000"></script><script src="js/finances.js?v=20261225200000"></script><script src="js/sport.js?v=20261225200000"></script><script src="js/gcal.js?v=20261225200000"></script><script src="js/revision.js?v=20261225200000"></script>
-<script src="js/lecteur.js?v=20261225200000"></script>
+
 <script src="js/essentiel.js?v=20261225200000"></script><script src="js/planificateur.js?v=20261225200000"></script><script src="js/finitions.js?v=20261225200000"></script><script src="js/taches.js?v=20261225200000"></script><script src="js/application.js?v=20261225200000"></script><script src="js/demarrage.js?v=20261225200000"></script>
 </body></html>
