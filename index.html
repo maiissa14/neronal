@@ -240,7 +240,7 @@ h1,h2{letter-spacing:-.022em;font-weight:700}
 document.addEventListener('click',async e=>{
  const a=e.target.closest('a[href^="/_blob/"]');if(!a)return;
  const href=a.getAttribute('href'),name=(a.querySelector('b')||a).textContent.trim();
- if(/\\.pdf(?:$|[?#])/i.test(name)){
+ if(/\.pdf(?:$|[?#])/i.test(name)){
   e.preventDefault();
   const tab=window.open('about:blank','_blank');
   if(!tab){toast('Autorise les fenêtres contextuelles pour ouvrir le PDF.');return}
